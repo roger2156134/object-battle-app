@@ -1,0 +1,1943 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>實物對決</title>
+<style>
+  :root{
+    --bg:#10131c; --bg2:#171c2b; --panel:#1d2438; --panel2:#242e4a;
+    --ink:#f2f4fa; --muted:#a7b0c6; --line:#323e5f;
+    --yellow:#ffd23f; --red:#ff4d5e; --blue:#38b6ff; --green:#3ddc84; --purple:#b388ff;
+    --p1:#38b6ff; --p2:#ff4d5e;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 50% -10%, #26335c 0%, transparent 60%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+    color:var(--ink);
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+  h1{font-size:clamp(38px,10vw,58px);margin:6px 0 2px;letter-spacing:.04em;line-height:1.05;font-weight:900}
+  h1 .vs{color:var(--yellow)}
+  .tagline{color:var(--muted);font-size:16px;line-height:1.6;margin:8px 0 18px}
+  .tagline b{color:var(--ink)}
+  .chip{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:7px 13px;font-size:13px;color:var(--muted);margin:0 6px 8px 0}
+  .dot{width:9px;height:9px;border-radius:50%;background:#8a93a8;flex:none}
+  .dot.ok{background:var(--green)} .dot.load{background:var(--yellow);animation:pulse 1s infinite}
+  .dot.bad{background:var(--red)}
+  @keyframes pulse{50%{opacity:.3}}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .mode{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:20px 14px;
+    color:var(--ink);cursor:pointer;text-align:left;font-family:inherit;min-height:120px}
+  .mode:active{transform:scale(.98)}
+  .mode .big{font-size:24px;font-weight:900;display:block;margin-bottom:6px}
+  .mode .small{color:var(--muted);font-size:14px;line-height:1.55;display:block}
+  .mode.a{border-color:var(--p1)} .mode.b{border-color:var(--yellow)}
+  .mode.a .big{color:var(--p1)} .mode.b .big{color:var(--yellow)}
+  .rules{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:14px 0}
+  .rules h2{font-size:17px;margin:0 0 10px}
+  .rules li{color:var(--muted);line-height:1.75;font-size:15px}
+  .rules ul{margin:0;padding-left:20px}
+  .rules b{color:var(--ink)}
+  .attr-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .attr{font-size:13px;font-weight:700;border-radius:8px;padding:5px 10px;background:var(--panel2);border:1px solid var(--line)}
+  button{font-family:inherit;cursor:pointer}
+  .btn{display:block;width:100%;border:0;border-radius:16px;padding:17px;font-size:19px;font-weight:900;
+    background:var(--yellow);color:#1a1602;min-height:58px}
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.45}
+  .btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:16px;padding:14px}
+  .btn.red{background:var(--red);color:#fff}
+  .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .hidden{display:none!important}
+
+  /* capture */
+  .turn-head{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
+  .turn-badge{font-weight:900;font-size:20px;border-radius:12px;padding:8px 14px;color:#0b0e16}
+  .turn-badge.p1{background:var(--p1)} .turn-badge.p2{background:var(--p2);color:#fff}
+  .turn-head .sub{color:var(--muted);font-size:14px;line-height:1.5}
+  .challenge{background:#2a2410;border:1.5px dashed var(--yellow);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+  .challenge .lbl{color:var(--yellow);font-size:13px;font-weight:800;letter-spacing:.12em}
+  .challenge .txt{font-size:20px;font-weight:800;line-height:1.45;margin-top:3px}
+  .cambox{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:58dvh;width:100%;border:2px solid var(--line)}
+  .cambox video{width:100%;height:100%;object-fit:cover;display:block}
+  .cambox .frame{position:absolute;inset:9% 9%;border:2.5px solid rgba(255,210,63,.9);border-radius:18px;pointer-events:none}
+  .cambox .frame::after{content:"把物品放進框裡";position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);
+    white-space:nowrap;font-size:13px;color:var(--yellow);font-weight:700;text-shadow:0 1px 4px #000}
+  .cambox .shotcount{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.65);border-radius:999px;
+    padding:6px 13px;font-size:14px;font-weight:800}
+  .cambox .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+  .cambox .flash.go{animation:flash .35s}
+  @keyframes flash{0%{opacity:.9}100%{opacity:0}}
+  .cam-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:12px;padding:28px;text-align:center;background:#141927;color:var(--muted);line-height:1.7;font-size:15px}
+  .cam-msg .t{color:var(--ink);font-size:20px;font-weight:900}
+  .shutter{width:84px;height:84px;border-radius:50%;border:6px solid #fff;background:var(--red);
+    margin:18px auto 4px;display:block;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  .shutter:active{transform:scale(.93)}
+  .shutter:disabled{opacity:.4}
+  .cap-hint{text-align:center;color:var(--muted);font-size:14px;margin:8px 0 0;line-height:1.6}
+  .thumbs{display:flex;gap:10px;margin-top:14px}
+  .thumbs figure{flex:1;margin:0}
+  .thumbs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:2px solid var(--line);display:block}
+  .thumbs figcaption{text-align:center;color:var(--muted);font-size:13px;margin-top:5px}
+  .verify{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .verify h3{margin:0 0 9px;font-size:15px}
+  .vrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
+  .vrow:first-of-type{border-top:0}
+  .vrow .k{color:var(--muted)} .vrow .v{font-weight:800;text-align:right}
+  .ok{color:var(--green)} .warn{color:var(--yellow)} .bad{color:var(--red)}
+  .spin{width:46px;height:46px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--yellow);
+    animation:rot .8s linear infinite;margin:26px auto 14px}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  .analyzing{text-align:center;color:var(--muted);line-height:1.7;padding:10px 0 20px}
+  .analyzing .t{color:var(--ink);font-size:20px;font-weight:900}
+
+  /* fighter card */
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:2px solid var(--line);
+    border-radius:20px;padding:14px;position:relative;overflow:hidden}
+  .card.p1{border-color:var(--p1)} .card.p2{border-color:var(--p2)}
+  .card .who{font-size:13px;font-weight:900;letter-spacing:.1em}
+  .card.p1 .who{color:var(--p1)} .card.p2 .who{color:var(--p2)}
+  .card .photo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;margin:9px 0;background:#0c0f18;display:block}
+  .card .ai-art{width:100%;aspect-ratio:4/3;border-radius:14px;margin:9px 0;background:
+    radial-gradient(300px 200px at 50% 30%, #3a2b12, #141927);display:flex;align-items:center;justify-content:center;
+    font-size:64px;font-weight:900;color:var(--yellow)}
+  .card .name{font-size:25px;font-weight:900;line-height:1.25}
+  .card .conf{color:var(--muted);font-size:13px;margin-top:2px}
+  .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:11px}
+  .stat{background:rgba(0,0,0,.28);border-radius:12px;padding:8px 4px;text-align:center}
+  .stat .n{font-size:21px;font-weight:900}
+  .stat .l{font-size:12px;color:var(--muted);margin-top:1px}
+  .hpbar{height:16px;background:rgba(0,0,0,.45);border-radius:999px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+  .hpfill{height:100%;width:100%;background:linear-gradient(90deg,var(--green),#9be15d);border-radius:999px;transition:width .55s ease}
+  .hpfill.low{background:linear-gradient(90deg,var(--red),#ff8a5e)}
+  .hpnum{font-size:13px;color:var(--muted);margin-top:5px;font-weight:700}
+  .dmg{position:absolute;top:64px;right:16px;font-size:34px;font-weight:900;color:var(--red);
+    text-shadow:0 2px 0 #000;opacity:0;pointer-events:none}
+  .dmg.go{animation:dmgpop .9s ease}
+  @keyframes dmgpop{0%{opacity:0;transform:translateY(8px) scale(.7)}25%{opacity:1;transform:scale(1.15)}
+    100%{opacity:0;transform:translateY(-34px) scale(1)}}
+  .shake{animation:shake .45s}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px) rotate(-1deg)}
+    45%{transform:translateX(6px) rotate(1deg)}70%{transform:translateX(-4px)}}
+  .lunge-r{animation:lungeR .45s} .lunge-l{animation:lungeL .45s}
+  @keyframes lungeR{40%{transform:translateX(14px) scale(1.02)}}
+  @keyframes lungeL{40%{transform:translateX(-14px) scale(1.02)}}
+  .dead{filter:grayscale(.9) brightness(.55)}
+
+  /* battle */
+  .arena{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .vs-mid{text-align:center;font-size:30px;font-weight:900;color:var(--yellow);margin:10px 0 2px;letter-spacing:.1em}
+  @media(min-width:640px){.arena{gap:18px}}
+  @media(max-width:400px){.card .name{font-size:21px}.stat .n{font-size:18px}}
+  .log{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:13px 16px;margin-top:14px;
+    min-height:92px;font-size:15.5px;line-height:1.75}
+  .log .line{animation:fadein .3s}
+  .log .dim{color:var(--muted)}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}}
+  .result{margin-top:16px;border-radius:20px;padding:22px 18px;text-align:center;
+    background:linear-gradient(180deg,#2e2a10,#1d2438);border:2px solid var(--yellow)}
+  .result .crown{font-size:15px;font-weight:900;letter-spacing:.25em;color:var(--yellow)}
+  .result .winner{font-size:clamp(30px,8vw,42px);font-weight:900;line-height:1.25;margin:6px 0 4px}
+  .result .explain{font-size:19px;line-height:1.75;font-weight:700;margin:14px 0 4px;text-align:left;
+    background:rgba(0,0,0,.3);border-radius:14px;padding:16px}
+  .result .explain .lbl{display:block;font-size:13px;color:var(--yellow);letter-spacing:.15em;margin-bottom:7px}
+  .scorebar{display:flex;justify-content:center;gap:26px;margin:16px 0 4px;font-size:16px;color:var(--muted)}
+  .scorebar b{color:var(--ink);font-size:24px}
+  .foot{color:var(--muted);font-size:13px;line-height:1.7;text-align:center;margin-top:22px}
+
+  /* model panel */
+  .model-panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:14px 0}
+  .model-panel h2{font-size:17px;margin:0 0 6px}
+  .model-panel p{color:var(--muted);line-height:1.75;font-size:14.5px;margin:8px 0}
+  .model-panel b{color:var(--ink)}
+  .model-panel .warnline{color:var(--yellow)}
+  .toggle-row{display:flex;align-items:center;gap:14px;margin:14px 0 4px}
+  .switch{flex:none;width:64px;height:36px;border-radius:999px;border:2px solid var(--line);
+    background:rgba(0,0,0,.35);position:relative;padding:0;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:3px;left:4px;width:26px;height:26px;border-radius:50%;
+    background:#8a93a8;transition:left .2s,background .2s}
+  .switch[aria-checked="true"]{background:#3a2f08;border-color:var(--yellow)}
+  .switch[aria-checked="true"]::after{left:30px;background:var(--yellow)}
+  .toggle-row .t{font-weight:900;font-size:16px}
+  .toggle-row .s{color:var(--muted);font-size:13px;line-height:1.5}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 4px}
+  .seg button{background:rgba(0,0,0,.28);border:2px solid var(--line);border-radius:13px;color:var(--muted);
+    padding:11px 8px;font-size:14.5px;font-weight:800;line-height:1.5}
+  .seg button small{display:block;font-weight:600;font-size:12.5px}
+  .seg button.on{border-color:var(--yellow);color:var(--ink);background:#2a2410}
+  .seg button:disabled{opacity:.45}
+  .vlm-status{font-size:14px;line-height:1.7;color:var(--muted);margin-top:10px;min-height:24px}
+  .vlm-status.ok{color:var(--green)} .vlm-status.bad{color:var(--red)} .vlm-status.load{color:var(--yellow)}
+  .vlm-bar{height:10px;background:rgba(0,0,0,.45);border-radius:999px;overflow:hidden;margin-top:7px;display:none}
+  .vlm-bar i{display:block;height:100%;width:0;background:var(--yellow);border-radius:999px;transition:width .3s}
+  .card .vlm-note{margin-top:10px;background:rgba(0,0,0,.3);border-radius:12px;padding:10px 12px;
+    font-size:14px;line-height:1.7;color:var(--ink)}
+  .card .vlm-note .lbl{display:block;font-size:12px;color:var(--yellow);font-weight:900;letter-spacing:.1em;margin-bottom:3px}
+  .card .reject-note{margin-top:9px;font-size:13.5px;line-height:1.65;color:var(--yellow)}
+
+  /* ===== Roman colosseum arena ===== */
+  .arena-title{text-align:center;margin:2px 0 10px}
+  .arena-title .big{font-size:clamp(26px,7vw,36px);font-weight:900;letter-spacing:.14em;color:var(--yellow);
+    text-shadow:0 2px 0 #5a3d05,0 4px 18px rgba(0,0,0,.6)}
+  .arena-title .sub{color:var(--muted);font-size:13.5px;margin-top:3px;letter-spacing:.08em}
+  .stage{position:relative;border-radius:22px;overflow:hidden;border:3px solid #6b4f26;
+    aspect-ratio:4/3.35;background:linear-gradient(180deg,#2b2140 0%,#6e3b3a 26%,#a86a42 40%,#c99a5b 58%,#dcb273 78%,#cfa55f 100%);
+    box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 14px 34px rgba(0,0,0,.45)}
+  @media(min-width:560px){.stage{aspect-ratio:16/10.5}}
+  .stage .arches{position:absolute;left:0;right:0;top:9%;height:34%;width:100%}
+  .stage .sun{position:absolute;top:4%;left:50%;transform:translateX(-50%);width:17%;aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(circle,#ffe9a8 0%,#ffb84d 55%,rgba(255,150,60,0) 72%);opacity:.9}
+  .crowd{position:absolute;left:2%;right:2%;top:11.5%;height:27%;display:flex;flex-wrap:wrap;
+    align-content:flex-start;justify-content:center;gap:3px 5px;overflow:hidden}
+  .crowd i{width:9px;height:9px;border-radius:50% 50% 42% 42%;flex:none;opacity:.92;
+    animation:crowdbob 1.15s ease-in-out infinite alternate}
+  @keyframes crowdbob{from{transform:translateY(0)}to{transform:translateY(-3.5px)}}
+  .stage.cheering .crowd i{animation-duration:.34s}
+  .stage.cheering .crowd i:nth-child(3n){animation-name:crowdjump}
+  @keyframes crowdjump{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+  .sand-ring{position:absolute;left:6%;right:6%;bottom:4.5%;height:34%;border-radius:50%;
+    border:3px dashed rgba(122,82,36,.55);background:radial-gradient(ellipse at center,rgba(255,232,180,.5),rgba(190,140,70,.12) 70%)}
+  .banner{position:absolute;top:0;width:15%;min-width:52px;padding:22px 2px 12px;text-align:center;z-index:3;
+    font-weight:900;font-size:14px;letter-spacing:.18em;color:#fff;writing-mode:vertical-rl;
+    clip-path:polygon(0 0,100% 0,100% 100%,50% 88%,0 100%);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .banner.p1{left:3%;background:linear-gradient(180deg,#1d6fb8,#123f6e)}
+  .banner.p2{right:3%;background:linear-gradient(180deg,#c22e3e,#701623)}
+  .torch{position:absolute;bottom:31%;width:10px;height:52px;z-index:2}
+  .torch::before{content:"";position:absolute;left:3px;bottom:0;width:4px;height:38px;background:#4a2f16;border-radius:2px}
+  .torch i{position:absolute;left:-4px;bottom:34px;width:18px;height:26px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+    background:radial-gradient(circle at 50% 78%,#fff3b0 0%,#ffb84d 45%,#f06423 78%,rgba(240,100,35,0) 100%);
+    transform-origin:50% 90%;animation:flick .5s ease-in-out infinite alternate}
+  @keyframes flick{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.14,1.24) rotate(3.5deg)}}
+  .torch.l{left:1.5%}.torch.r{right:1.5%}
+  .hp-plate{position:absolute;top:10px;z-index:6;width:41%;background:rgba(16,12,8,.72);border:1.5px solid rgba(255,210,63,.5);
+    border-radius:13px;padding:7px 10px 8px;backdrop-filter:blur(2px)}
+  .hp-plate.p1{left:10px}.hp-plate.p2{right:10px;text-align:right}
+  .hp-plate .nm{font-weight:900;font-size:16.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hp-plate .who2{font-size:11.5px;font-weight:900;letter-spacing:.14em}
+  .hp-plate.p1 .who2{color:#7cc7ff}.hp-plate.p2 .who2{color:#ff93a0}
+  .hp-plate .hpbar{margin-top:5px;height:13px}
+  .hp-plate .hpnum{color:#e8dcc2}
+  .gladiator{position:absolute;bottom:5.5%;width:43%;max-width:252px;z-index:4;will-change:transform}
+  .gladiator.p1{left:1.5%}
+  .gladiator.p2{right:1.5%}
+  .gladiator .flip{transform:scaleX(-1)}
+  .glad-inner{animation:gladbob 1.05s ease-in-out infinite alternate;transform-origin:50% 100%}
+  .gladiator.p2 .glad-inner{animation-delay:.45s}
+  @keyframes gladbob{from{transform:translateY(0) rotate(-.6deg)}to{transform:translateY(-5px) rotate(.8deg)}}
+  .gladiator svg{width:100%;height:auto;display:block;overflow:visible;
+    filter:drop-shadow(0 10px 7px rgba(60,35,5,.45))}
+  .weapon-arm{transform-box:fill-box;transform-origin:16% 88%;
+    animation:weaponsway 1.05s ease-in-out infinite alternate}
+  @keyframes weaponsway{from{transform:rotate(-4deg)}to{transform:rotate(6deg)}}
+  .gladiator .shadow{position:absolute;left:14%;right:14%;bottom:-4px;height:16px;border-radius:50%;
+    background:radial-gradient(ellipse,rgba(70,42,8,.55),transparent 70%)}
+  .stage .dmg{top:auto;right:auto;z-index:8;font-size:clamp(30px,9vw,44px)}
+  .impact-word{position:absolute;z-index:9;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-7deg);
+    font-size:clamp(34px,10vw,54px);font-weight:900;color:#fff;letter-spacing:.05em;pointer-events:none;opacity:0;
+    text-shadow:0 3px 0 #8a2b12,0 6px 22px rgba(0,0,0,.65)}
+  .impact-word.go{animation:impactpop .72s ease}
+  @keyframes impactpop{0%{opacity:0;transform:translate(-50%,-50%) rotate(-7deg) scale(.5)}
+    28%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1.18)}
+    100%{opacity:0;transform:translate(-50%,-62%) rotate(-7deg) scale(1)}}
+  .spark{position:absolute;z-index:8;width:5px;height:15px;border-radius:3px;pointer-events:none}
+  .dust{position:absolute;z-index:3;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(238,214,165,.85),rgba(238,214,165,0) 70%)}
+  .confetti{position:absolute;top:-14px;z-index:9;width:8px;height:13px;pointer-events:none;border-radius:2px}
+  .slash{position:absolute;z-index:7;width:34%;aspect-ratio:1;pointer-events:none;opacity:0}
+  .slash.go{animation:slashgo .34s ease-out}
+  @keyframes slashgo{0%{opacity:0;transform:rotate(-38deg) scale(.7)}30%{opacity:1}
+    100%{opacity:0;transform:rotate(24deg) scale(1.12)}}
+  .stat-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .mini-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:2px solid var(--line);
+    border-radius:16px;padding:11px 13px}
+  .mini-card.p1{border-color:var(--p1)}.mini-card.p2{border-color:var(--p2)}
+  .mini-card .nm{font-size:19px;font-weight:900;line-height:1.3}
+  .mini-card .conf{color:var(--muted);font-size:12.5px;margin-top:1px;line-height:1.5}
+  .mini-card .stats{margin-top:8px}
+  .mini-card.dead{filter:grayscale(.9) brightness(.55)}
+  .battle-tools{display:flex;justify-content:flex-end;margin-top:10px}
+  .battle-tools button{background:var(--panel);color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:8px 16px;font-size:14px;font-weight:800}
+  .battle-tools button.on{color:#1a1602;background:var(--yellow);border-color:var(--yellow)}
+  @media(max-width:400px){.hp-plate .nm{font-size:14.5px}.banner{font-size:12.5px}}
+  /* settings */
+  .settings-title{font-size:clamp(32px,8vw,44px)}
+  .back-btn{width:auto;padding:11px 18px;font-size:15px}
+  .mode-list{display:grid;gap:9px;margin-top:12px}
+  .mode-opt{display:flex;align-items:center;gap:12px;text-align:left;width:100%;
+    background:rgba(0,0,0,.28);border:2px solid var(--line);border-radius:15px;
+    color:var(--muted);padding:14px 15px;font-family:inherit}
+  .mode-opt .radio{flex:none;width:22px;height:22px;border-radius:50%;
+    border:2.5px solid var(--line);position:relative}
+  .mode-opt.on{border-color:var(--yellow);color:var(--ink);background:#2a2410}
+  .mode-opt.on .radio{border-color:var(--yellow)}
+  .mode-opt.on .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--yellow)}
+  .mode-opt .t{display:block;font-weight:900;font-size:16.5px;color:var(--ink)}
+  .mode-opt .s{display:block;font-size:13.5px;line-height:1.55;margin-top:2px}
+  .steps{color:var(--muted);line-height:1.8;font-size:14.5px;padding-left:22px;margin:10px 0}
+  .steps b{color:var(--ink)} .steps a{color:var(--blue);font-weight:800}
+  .key-label{display:block;font-weight:900;font-size:15px;margin:16px 0 8px}
+  .key-row{display:flex;gap:9px}
+  .key-row input{flex:1;min-width:0;background:rgba(0,0,0,.4);border:2px solid var(--line);
+    border-radius:13px;color:var(--ink);padding:14px;font-size:15px;font-family:ui-monospace,Menlo,monospace}
+  .key-row input:focus{outline:none;border-color:var(--yellow)}
+  .key-row button{flex:none;background:var(--panel2);color:var(--ink);border:1px solid var(--line);
+    border-radius:13px;padding:0 16px;font-weight:800;font-size:14.5px}
+  .key-btns{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:9px;margin-top:11px}
+  .key-btns .btn{padding:13px 6px;font-size:15.5px;min-height:50px}
+  .btn.danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+  @media(max-width:400px){.key-btns{grid-template-columns:1fr 1fr}.key-btns .danger{grid-column:1/-1}}
+  @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="scr-home">
+    <h1>實物<span class="vs">對決</span></h1>
+    <p class="tagline">剪刀石頭布的變異版：兩個人各自去找一件<b>真實物品</b>拍照，
+      AI 辨識它是什麼、給攻擊力與屬性，然後兩名<b>角鬥士拿著你們拍的物品</b>，
+      在羅馬競技場裡真打一場。<b>屬性相剋</b>決定誰贏——拖鞋打得贏菜刀嗎？拍了才知道。</p>
+    <div>
+      <span class="chip"><span class="dot" id="model-dot"></span><span id="model-status">地端 AI 模型尚未載入</span></span>
+      <span class="chip" id="mode-chip">辨識模式：地端小模型 · 照片不離開手機</span>
+    </div>
+    <div class="modes">
+      <button class="mode a" id="btn-2p">
+        <span class="big">雙人對決</span>
+        <span class="small">同一支手機輪流拍。玩家 1 先拍，玩家 2 再拍，然後開打。</span>
+      </button>
+      <button class="mode b" id="btn-1p">
+        <span class="big">單人挑戰</span>
+        <span class="small">你拍一件物品，AI 隨機掏出一件來跟你打。</span>
+      </button>
+    </div>
+    <button class="btn ghost" id="btn-settings">設定：辨識模式 / 雲端 Gemini key</button>
+    <div class="rules">
+      <h2>實物驗證規則（防翻拍作弊）</h2>
+      <ul>
+        <li><b>只接受即時相機拍攝</b>，沒有相簿上傳，拍螢幕上的坦克沒用。</li>
+        <li>每回合隨機<b>拍攝挑戰</b>：比手勢、換角度、把物品拿起來……</li>
+        <li><b>連拍兩張不同角度</b>，系統比對視差，兩張太像要重拍。</li>
+        <li>偵測<b>摩爾紋與螢幕反光</b>，疑似翻拍螢幕會被警告並扣攻擊力。</li>
+      </ul>
+      <div class="attr-row" id="attr-row"></div>
+      <p style="color:var(--muted);font-size:13.5px;line-height:1.7;margin:12px 0 0">
+        相剋舉例：利剋軟、軟包硬、滑讓硬摔跤、活物吃食物。辨識不到的物品會依顏色與紋理算出固定數值，標示「未知物品」。</p>
+    </div>
+    <p class="foot">辨識模式在設定頁切換：地端小模型（預設）、地端進階 SmolVLM 都在手機裡跑、不上傳照片；
+      雲端 Gemini 需自備 key，照片會送到 Google 判定。</p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="scr-settings" class="hidden">
+    <button class="btn ghost back-btn" id="btn-settings-back">← 回主畫面</button>
+    <h1 class="settings-title">設定</h1>
+    <p class="tagline">辨識模式三選一，實物驗證（即時相機、拍攝挑戰、雙角度、摩爾紋）三種模式都一樣，
+      差別只在<b>由誰看圖判定</b>物品是什麼。</p>
+
+    <div class="model-panel">
+      <h2>辨識模式</h2>
+      <div class="mode-list" id="mode-list" role="radiogroup" aria-label="辨識模式">
+        <button type="button" class="mode-opt" data-mode="local" role="radio" aria-checked="true">
+          <span class="radio"></span>
+          <span><span class="t">地端小模型（預設）</span>
+          <span class="s">COCO-SSD + MobileNet 在手機裡跑，不需金鑰、照片不離開手機。只認得固定名單，名單外會誠實標未知物品。</span></span>
+        </button>
+        <button type="button" class="mode-opt" data-mode="vlm" role="radio" aria-checked="false">
+          <span class="radio"></span>
+          <span><span class="t">地端進階 SmolVLM</span>
+          <span class="s">視覺語言模型在手機 GPU 上看圖說話，照片不離開手機。要下載 170–330 MB、需 WebGPU，失敗自動降級小模型。</span></span>
+        </button>
+        <button type="button" class="mode-opt" data-mode="cloud" role="radio" aria-checked="false">
+          <span class="radio"></span>
+          <span><span class="t">雲端 Gemini</span>
+          <span class="s" id="cloud-mode-sub">需要先在下方存入你的 Gemini API key。照片會送到 Google 判定，最聰明、中文也準。</span></span>
+        </button>
+      </div>
+      <div class="vlm-status" id="mode-status"></div>
+    </div>
+
+    <div class="model-panel" id="cloud-panel">
+      <h2>雲端辨識：Gemini API key</h2>
+      <p>選雲端模式時，<b>第一張照片會送到 Google Gemini</b> 判定物品名稱、攻擊、防禦、屬性與好笑理由，
+        用的是<b>你自己的 key、燒你自己的額度</b>（免費額度依 Google 規定）。雲端失敗會顯示錯誤並自動降級地端小模型，照樣能打。</p>
+      <p><b>key 只存在這台裝置瀏覽器的 localStorage</b>，不會寫進遊戲程式碼、也不會傳給作者。
+        共用裝置玩完請按「清除」。key 就像密碼，不要貼給別人；建議在 AI Studio 把 key 限制只能用 Gemini API。</p>
+      <p><b>怎麼拿免費 key：</b></p>
+      <ol class="steps">
+        <li>開 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio 的 API key 頁</a>，用你的 Google 帳號登入。</li>
+        <li>按 <b>Create API key</b>（第一次會要你接受條款、選或新建一個專案，照畫面走即可）。</li>
+        <li>複製產生的 key（一長串英數字，新版 key 可能像 <b>AQ.…</b> 開頭，舊版是 <b>AIza…</b> 開頭，兩種都可以），貼到下面欄位。</li>
+        <li>按<b>儲存 key</b>，再按<b>測試連線</b>確認能用，然後回上方把辨識模式切到<b>雲端 Gemini</b>。</li>
+      </ol>
+      <label class="key-label" for="gemini-key">Gemini API key</label>
+      <div class="key-row">
+        <input id="gemini-key" type="password" autocomplete="off" autocapitalize="off"
+          spellcheck="false" placeholder="貼上你的 key（AQ.… 或 AIza…）">
+        <button type="button" id="btn-key-show">顯示</button>
+      </div>
+      <div class="key-btns">
+        <button type="button" class="btn" id="btn-key-save">儲存 key</button>
+        <button type="button" class="btn ghost" id="btn-key-test">測試連線</button>
+        <button type="button" class="btn danger" id="btn-key-clear">清除</button>
+      </div>
+      <div class="vlm-status" id="cloud-status"></div>
+    </div>
+
+    <div class="model-panel">
+      <h2>地端模型：小模型 vs 更大的模型（SmolVLM）</h2>
+      <p><b>預設小模型</b>（COCO-SSD + MobileNet）：只認得固定名單——COCO-SSD 認 90 種、MobileNet 認 1000 種。
+        下載小、跑得快，但名單外的物品它只能從名單裡挑最像的亂猜，還會一臉自信（塑膠小工具被判成「手機 97%」就是這樣）。
+        現在已加<b>形狀檢查＋雙角度交叉確認</b>：形狀不像就駁回、標示未知物品，不再亂認。</p>
+      <p><b>更大的地端模型</b>是「視覺語言模型」SmolVLM：它真的看圖說話，能開放式描述名單外的物品、
+        自己給攻擊力與好笑的勝負理由。但代價很 real——</p>
+      <p class="warnline">要下載約 170 MB（256M 版）或約 330 MB（500M 版）、需要 WebGPU，
+        手機可能跑很慢、發燙甚至閃退；它主要懂英文，中文名稱可能不準。載入或辨識失敗會自動降級回小模型。</p>
+      <div class="toggle-row">
+        <button class="switch" id="vlm-switch" role="switch" aria-checked="false" aria-label="進階辨識開關"></button>
+        <div>
+          <div class="t">進階辨識（SmolVLM）</div>
+          <div class="s">與上方辨識模式連動。打開才會開始下載大模型，建議連 Wi-Fi。</div>
+        </div>
+      </div>
+      <div class="seg" id="vlm-seg">
+        <button type="button" data-size="256" class="on" disabled>SmolVLM-256M<small>下載約 170 MB · 較快</small></button>
+        <button type="button" data-size="500" disabled>SmolVLM-500M<small>下載約 330 MB · 較聰明、更吃效能</small></button>
+      </div>
+      <div class="vlm-status" id="vlm-status">目前使用預設小模型。</div>
+      <div class="vlm-bar" id="vlm-bar"><i id="vlm-bar-fill"></i></div>
+    </div>
+    <p class="foot">地端兩種模式照片都不離開手機；雲端模式只在判定當下把第一張照片送給 Google。
+      實物驗證永遠在本機做，雲端只負責辨識判定。</p>
+  </section>
+
+  <!-- CAPTURE -->
+  <section id="scr-cap" class="hidden">
+    <div class="turn-head">
+      <span class="turn-badge p1" id="turn-badge">玩家 1</span>
+      <span class="sub" id="turn-sub">去找一件你覺得最強的物品</span>
+    </div>
+    <div class="challenge">
+      <div class="lbl">本回合拍攝挑戰</div>
+      <div class="txt" id="challenge-txt">—</div>
+    </div>
+    <div class="cambox" id="cambox">
+      <video id="cam" playsinline muted autoplay></video>
+      <div class="frame" id="cam-frame"></div>
+      <div class="shotcount" id="shotcount">第 1 張 / 共 2 張</div>
+      <div class="flash" id="flash"></div>
+      <div class="cam-msg hidden" id="cam-msg">
+        <div class="t" id="cam-msg-t">相機還沒開啟</div>
+        <div id="cam-msg-b">需要相機權限才能拍實物。</div>
+        <button class="btn" id="btn-cam-retry" style="max-width:300px">開啟相機</button>
+      </div>
+    </div>
+    <div id="cap-controls">
+      <button class="shutter" id="btn-shutter" aria-label="拍照" disabled></button>
+      <p class="cap-hint" id="cap-hint">先完成上面的挑戰，再按快門拍第 1 張。</p>
+      <div class="btnrow">
+        <button class="btn ghost" id="btn-flip">切換鏡頭</button>
+        <button class="btn ghost" id="btn-quit-cap">放棄這局</button>
+      </div>
+    </div>
+    <div class="thumbs hidden" id="thumbs">
+      <figure><img id="thumb1" alt="第 1 張拍攝"><figcaption>第 1 張</figcaption></figure>
+      <figure><img id="thumb2" alt="第 2 張拍攝"><figcaption>第 2 張（換角度）</figcaption></figure>
+    </div>
+    <div class="analyzing hidden" id="analyzing">
+      <div class="spin"></div>
+      <div class="t" id="analyzing-t">地端 AI 辨識中…</div>
+      <div id="analyzing-b">COCO-SSD + MobileNet 正在看你的物品</div>
+    </div>
+    <div id="cap-result"></div>
+  </section>
+
+  <!-- BATTLE -->
+  <section id="scr-battle" class="hidden">
+    <div class="arena-title">
+      <div class="big">羅馬競技場</div>
+      <div class="sub">角鬥士拿著你們拍的物品上場 PK · 觀眾已經坐滿了</div>
+    </div>
+    <div class="stage" id="stage">
+      <div class="sun"></div>
+      <svg class="arches" viewBox="0 0 640 220" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <pattern id="archpat" width="80" height="110" patternUnits="userSpaceOnUse">
+            <rect width="80" height="110" fill="#8a5f36"/>
+            <path d="M14 110 L14 52 Q14 16 40 16 Q66 16 66 52 L66 110 Z" fill="#3a2417"/>
+            <path d="M14 110 L14 52 Q14 16 40 16 Q66 16 66 52 L66 110" fill="none" stroke="#c99a5b" stroke-width="5"/>
+          </pattern>
+        </defs>
+        <rect width="640" height="110" fill="url(#archpat)"/>
+        <rect y="110" width="640" height="110" fill="url(#archpat)" opacity=".92"/>
+        <rect y="104" width="640" height="9" fill="#6b4525"/>
+        <rect y="212" width="640" height="8" fill="#6b4525"/>
+      </svg>
+      <div class="crowd" id="crowd" aria-hidden="true"></div>
+      <div class="sand-ring"></div>
+      <div class="banner p1" id="banner-1">玩家一</div>
+      <div class="banner p2" id="banner-2">玩家二</div>
+      <div class="torch l"><i></i></div>
+      <div class="torch r"><i></i></div>
+      <div id="gladiators"></div>
+      <div class="impact-word" id="impact-word"></div>
+      <div class="dmg" id="dmg-1"></div>
+      <div class="dmg" id="dmg-2"></div>
+    </div>
+    <div class="stat-strip" id="stat-strip"></div>
+    <div class="battle-tools">
+      <button type="button" id="btn-speed">快轉 ×3</button>
+    </div>
+    <div class="log" id="battle-log"></div>
+    <div id="battle-result"></div>
+    <div class="scorebar" id="scorebar"></div>
+    <div class="btnrow hidden" id="battle-btns">
+      <button class="btn" id="btn-rematch">再來一局</button>
+      <button class="btn ghost" id="btn-home">回主畫面</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function show(id){["scr-home","scr-settings","scr-cap","scr-battle"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});window.scrollTo(0,0)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* ---------- 屬性與相剋 ---------- */
+var ATTRS=["硬","軟","利","鈍","活物","滑","熱","電","食物"];
+var BEATS={ /* 攻方屬性 -> 對守方屬性的倍率 */
+  "利":{"軟":1.6,"活物":1.35,"食物":1.3,"滑":0.8,"硬":0.65},
+  "硬":{"利":1.4,"活物":1.2,"鈍":1.15,"軟":0.8,"滑":0.65},
+  "軟":{"硬":1.45,"鈍":1.3,"電":1.25,"利":0.6},
+  "鈍":{"硬":1.25,"活物":1.2,"軟":0.7,"滑":0.8},
+  "活物":{"食物":1.6,"軟":1.3,"滑":0.75,"利":0.7,"電":0.65},
+  "滑":{"硬":1.5,"活物":1.45,"利":1.3,"鈍":1.25,"軟":0.8},
+  "熱":{"軟":1.4,"活物":1.4,"滑":1.2,"硬":0.8},
+  "電":{"活物":1.5,"硬":1.2,"利":1.15,"軟":0.85},
+  "食物":{"活物":0.6,"軟":0.85}
+};
+function mult(a,d){return (BEATS[a]&&BEATS[a][d])||1}
+$("attr-row").innerHTML=ATTRS.map(function(a){return '<span class="attr">'+a+'屬性</span>'}).join("");
+
+/* ---------- COCO-SSD 類別表 [繁中名, 攻擊, 防禦, 屬性] ---------- */
+var COCO={
+ "person":["人類",55,40,"活物"],"bicycle":["腳踏車",48,35,"硬"],"car":["汽車",92,80,"硬"],
+ "motorcycle":["機車",85,55,"硬"],"airplane":["飛機",98,70,"硬"],"bus":["公車",90,85,"硬"],
+ "train":["火車",95,88,"硬"],"truck":["卡車",90,82,"硬"],"boat":["船",70,60,"硬"],
+ "traffic light":["紅綠燈",40,45,"電"],"fire hydrant":["消防栓",52,78,"硬"],
+ "stop sign":["停車標誌",35,50,"硬"],"parking meter":["停車收費表",30,55,"硬"],
+ "bench":["長椅",45,60,"硬"],"bird":["鳥",42,20,"活物"],"cat":["貓",58,25,"活物"],
+ "dog":["狗",65,35,"活物"],"horse":["馬",78,50,"活物"],"sheep":["羊",40,38,"活物"],
+ "cow":["牛",72,65,"活物"],"elephant":["大象",95,90,"活物"],"bear":["熊",93,75,"活物"],
+ "zebra":["斑馬",66,48,"活物"],"giraffe":["長頸鹿",68,45,"活物"],"backpack":["後背包",38,42,"軟"],
+ "umbrella":["雨傘",52,30,"利"],"handbag":["手提包",36,34,"軟"],"tie":["領帶",28,15,"軟"],
+ "suitcase":["行李箱",58,62,"硬"],"frisbee":["飛盤",44,22,"鈍"],"skis":["滑雪板",55,40,"利"],
+ "snowboard":["雪板",56,42,"利"],"sports ball":["球",50,30,"鈍"],"kite":["風箏",30,12,"軟"],
+ "baseball bat":["棒球棒",84,45,"鈍"],"baseball glove":["棒球手套",40,55,"軟"],
+ "skateboard":["滑板",62,38,"硬"],"surfboard":["衝浪板",58,40,"硬"],
+ "tennis racket":["網球拍",60,35,"鈍"],"bottle":["瓶子",46,28,"硬"],
+ "wine glass":["高腳杯",38,10,"利"],"cup":["杯子",34,24,"硬"],"fork":["叉子",57,18,"利"],
+ "knife":["刀子",88,20,"利"],"spoon":["湯匙",32,22,"鈍"],"bowl":["碗",36,30,"硬"],
+ "banana":["香蕉",30,14,"食物"],"apple":["蘋果",33,20,"食物"],"sandwich":["三明治",28,16,"食物"],
+ "orange":["橘子",31,18,"食物"],"broccoli":["花椰菜",26,18,"食物"],"carrot":["紅蘿蔔",35,20,"食物"],
+ "hot dog":["熱狗",29,15,"食物"],"pizza":["披薩",34,17,"食物"],"donut":["甜甜圈",27,14,"食物"],
+ "cake":["蛋糕",30,15,"食物"],"chair":["椅子",64,55,"硬"],"couch":["沙發",55,70,"軟"],
+ "potted plant":["盆栽",38,32,"活物"],"bed":["床",42,75,"軟"],"dining table":["餐桌",66,68,"硬"],
+ "toilet":["馬桶",60,72,"硬"],"tv":["電視",58,40,"電"],"laptop":["筆電",62,35,"電"],
+ "mouse":["滑鼠",36,18,"電"],"remote":["遙控器",34,16,"電"],"keyboard":["鍵盤",54,38,"硬"],
+ "cell phone":["手機",66,30,"電"],"microwave":["微波爐",72,55,"熱"],"oven":["烤箱",74,60,"熱"],
+ "toaster":["烤麵包機",58,42,"熱"],"sink":["水槽",50,65,"硬"],"refrigerator":["冰箱",76,85,"硬"],
+ "book":["書",48,36,"鈍"],"clock":["時鐘",40,34,"硬"],"vase":["花瓶",44,16,"利"],
+ "scissors":["剪刀",80,22,"利"],"teddy bear":["泰迪熊",35,45,"軟"],
+ "hair drier":["吹風機",56,30,"熱"],"toothbrush":["牙刷",30,12,"鈍"]
+};
+
+/* ---------- MobileNet 關鍵字表（1000 類英文名包含關鍵字即命中） ---------- */
+var MN_KEYWORDS=[
+ ["chainsaw","電鋸",94,35,"利"],["power drill","電鑽",82,40,"利"],["hammer","槌子",80,50,"鈍"],
+ ["screwdriver","螺絲起子",62,30,"利"],["wrench","扳手",70,55,"硬"],["hatchet","斧頭",90,40,"利"],
+ ["cleaver","菜刀",89,25,"利"],["letter opener","拆信刀",58,16,"利"],["safety pin","安全別針",40,10,"利"],
+ ["nail","釘子",52,20,"利"],["syringe","針筒",66,12,"利"],["hook","鉤子",60,28,"利"],
+ ["soap dispenser","沐浴乳",45,20,"滑"],["lotion","乳液",42,18,"滑"],["hair spray","髮膠",48,18,"滑"],
+ ["sunscreen","防曬乳",40,18,"滑"],["lipstick","口紅",30,10,"滑"],["perfume","香水",38,14,"滑"],
+ ["water bottle","水壺",48,35,"硬"],["pop bottle","汽水瓶",46,24,"硬"],["beer bottle","啤酒瓶",52,22,"硬"],
+ ["wine bottle","酒瓶",54,24,"硬"],["coffee mug","馬克杯",40,30,"硬"],["teapot","茶壺",50,38,"硬"],
+ ["coffeepot","咖啡壺",55,42,"熱"],["espresso maker","咖啡機",60,45,"熱"],["frying pan","平底鍋",78,60,"硬"],
+ ["wok","炒鍋",76,58,"硬"],["pot","鍋子",70,62,"硬"],["ladle","湯杓",38,26,"鈍"],
+ ["spatula","鍋鏟",44,28,"鈍"],["wooden spoon","木匙",34,24,"鈍"],["can opener","開罐器",50,30,"利"],
+ ["corkscrew","開瓶器",52,24,"利"],["plunger","馬桶吸盤",55,30,"滑"],["broom","掃把",58,30,"鈍"],
+ ["mop","拖把",56,28,"軟"],["vacuum","吸塵器",68,45,"電"],["iron","熨斗",72,55,"熱"],
+ ["washer","洗衣機",74,80,"硬"],["dishwasher","洗碗機",70,78,"硬"],["refrigerator","冰箱",76,85,"硬"],
+ ["space heater","電暖器",66,40,"熱"],["electric fan","電風扇",58,32,"電"],["lamp","檯燈",44,26,"電"],
+ ["torch","手電筒",46,30,"電"],["radio","收音機",42,30,"電"],["television","電視",58,40,"電"],
+ ["desktop computer","桌上型電腦",64,48,"電"],["notebook","筆電",62,35,"電"],["iPod","播放器",40,18,"電"],
+ ["cellular telephone","手機",66,30,"電"],["dial telephone","電話",44,34,"電"],["joystick","搖桿",48,26,"電"],
+ ["computer keyboard","鍵盤",54,38,"硬"],["computer mouse","滑鼠",36,18,"電"],["printer","印表機",60,55,"電"],
+ ["pillow","枕頭",32,60,"軟"],["quilt","棉被",30,65,"軟"],["sleeping bag","睡袋",34,58,"軟"],
+ ["teddy","泰迪熊",35,45,"軟"],["plush","絨毛玩偶",33,48,"軟"],["sock","襪子",24,20,"軟"],
+ ["sweater","毛衣",28,34,"軟"],["jersey","球衣",27,26,"軟"],["bath towel","毛巾",26,30,"軟"],
+ ["shower curtain","浴簾",28,22,"軟"],["window shade","窗簾",30,24,"軟"],["doormat","地墊",34,40,"軟"],
+ ["running shoe","運動鞋",50,38,"鈍"],["sandal","涼鞋",42,26,"鈍"],["clog","木屐",55,40,"鈍"],
+ ["cowboy boot","牛仔靴",58,45,"鈍"],["loafer","樂福鞋",46,34,"鈍"],["slipper","拖鞋",45,22,"鈍"],
+ ["crash helmet","安全帽",38,85,"硬"],["football helmet","橄欖球頭盔",42,88,"硬"],
+ ["shield","盾牌",50,95,"硬"],["breastplate","盔甲",55,92,"硬"],["chain mail","鎖子甲",48,90,"硬"],
+ ["bulletproof vest","防彈背心",36,94,"軟"],["safe","保險箱",60,96,"硬"],["vault","金庫門",65,97,"硬"],
+ ["padlock","掛鎖",44,70,"硬"],["combination lock","密碼鎖",42,66,"硬"],["barbell","槓鈴",85,70,"硬"],
+ ["dumbbell","啞鈴",82,65,"硬"],["punching bag","沙包",52,80,"軟"],["golf ball","高爾夫球",48,40,"硬"],
+ ["tennis ball","網球",42,26,"鈍"],["basketball","籃球",52,34,"鈍"],["baseball","棒球",56,38,"鈍"],
+ ["soccer ball","足球",50,32,"鈍"],["volleyball","排球",44,24,"軟"],["ping-pong ball","乒乓球",30,12,"鈍"],
+ ["golf club","高爾夫球桿",76,40,"鈍"],["hockey stick","曲棍球桿",72,42,"鈍"],
+ ["tennis racket","網球拍",60,35,"鈍"],["ping-pong paddle","桌球拍",46,24,"鈍"],
+ ["acoustic guitar","吉他",62,34,"鈍"],["electric guitar","電吉他",68,38,"電"],["violin","小提琴",54,22,"鈍"],
+ ["trumpet","小號",50,36,"硬"],["saxophone","薩克斯風",52,40,"硬"],["drum","鼓",58,44,"鈍"],
+ ["accordion","手風琴",56,42,"軟"],["harmonica","口琴",36,24,"硬"],["grand piano","鋼琴",80,75,"硬"],
+ ["upright piano","直立鋼琴",76,72,"硬"],["harp","豎琴",58,40,"硬"],["banjo","班鳩琴",56,36,"鈍"],
+ ["banana","香蕉",30,14,"食物"],["strawberry","草莓",26,10,"食物"],["orange","橘子",31,18,"食物"],
+ ["lemon","檸檬",34,16,"食物"],["pineapple","鳳梨",52,38,"食物"],["watermelon","西瓜",60,45,"食物"],
+ ["cucumber","小黃瓜",32,20,"食物"],["bell pepper","甜椒",30,18,"食物"],["mushroom","蘑菇",28,14,"食物"],
+ ["broccoli","花椰菜",26,18,"食物"],["cauliflower","白花椰菜",27,19,"食物"],["corn","玉米",36,22,"食物"],
+ ["pizza","披薩",34,17,"食物"],["cheeseburger","漢堡",36,20,"食物"],["hotdog","熱狗",29,15,"食物"],
+ ["burrito","捲餅",33,18,"食物"],["bagel","貝果",28,16,"食物"],["pretzel","蝴蝶餅",27,15,"食物"],
+ ["ice cream","冰淇淋",32,10,"食物"],["chocolate sauce","巧克力醬",30,12,"滑"],
+ ["honey","蜂蜜",34,14,"滑"],["guacamole","酪梨醬",29,12,"滑"],["mashed potato","馬鈴薯泥",28,16,"軟"],
+ ["cat","貓",58,25,"活物"],["dog","狗",65,35,"活物"],["hamster","倉鼠",36,16,"活物"],
+ ["rabbit","兔子",40,20,"活物"],["goldfish","金魚",30,10,"活物"],["turtle","烏龜",45,88,"活物"],
+ ["frog","青蛙",38,18,"活物"],["snake","蛇",74,30,"活物"],["spider","蜘蛛",52,12,"活物"],
+ ["scorpion","蠍子",70,34,"活物"],["bee","蜜蜂",56,12,"活物"],["butterfly","蝴蝶",28,8,"活物"],
+ ["snail","蝸牛",24,42,"滑"],["jellyfish","水母",58,14,"滑"],["octopus","章魚",66,28,"滑"],
+ ["crab","螃蟹",62,68,"活物"],["lobster","龍蝦",68,66,"活物"],["shark","鯊魚",96,60,"活物"],
+ ["tiger","老虎",94,58,"活物"],["lion","獅子",93,60,"活物"],["elephant","大象",95,90,"活物"],
+ ["panda","熊貓",70,72,"活物"],["koala","無尾熊",48,50,"活物"],["penguin","企鵝",50,44,"活物"],
+ ["ostrich","鴕鳥",64,42,"活物"],["flamingo","紅鶴",44,26,"活物"],["peacock","孔雀",52,30,"活物"],
+ ["potted plant","盆栽",38,32,"活物"],["flowerpot","花盆",42,34,"硬"],["vase","花瓶",44,16,"利"],
+ ["candle","蠟燭",46,14,"熱"],["matchstick","火柴",44,8,"熱"],["lighter","打火機",58,16,"熱"],
+ ["fire screen","壁爐",70,60,"熱"],["stove","爐子",76,65,"熱"],["radiator","暖氣片",62,70,"熱"],
+ ["toilet tissue","衛生紙",22,12,"軟"],["paper towel","紙巾",21,10,"軟"],["envelope","信封",20,8,"軟"],
+ ["book jacket","書",48,36,"鈍"],["comic book","漫畫書",40,26,"鈍"],["binder","活頁夾",44,36,"硬"],
+ ["backpack","後背包",38,42,"軟"],["purse","錢包",30,24,"軟"],["wallet","皮夾",28,20,"軟"],
+ ["umbrella","雨傘",52,30,"利"],["sunglasses","墨鏡",34,14,"硬"],["bow tie","領結",24,10,"軟"],
+ ["necklace","項鍊",36,16,"硬"],["watch","手錶",40,28,"硬"],["wall clock","掛鐘",42,36,"硬"],
+ ["hourglass","沙漏",38,18,"硬"],["sundial","日晷",44,50,"硬"],["abacus","算盤",46,34,"硬"],
+ ["scale","磅秤",48,52,"硬"],["stethoscope","聽診器",42,20,"軟"],["oxygen mask","氧氣面罩",36,22,"軟"],
+ ["syringe","針筒",66,12,"利"],["band aid","OK繃",20,10,"軟"],["crutch","拐杖",56,40,"鈍"],
+ ["wheelchair","輪椅",62,58,"硬"],["stretcher","擔架",54,48,"軟"],["shopping cart","購物車",64,55,"硬"],
+ ["shopping basket","購物籃",44,36,"硬"],["bucket","水桶",52,48,"硬"],["trash can","垃圾桶",58,60,"硬"],
+ ["mailbox","信箱",50,58,"硬"],["parking meter","停車收費表",30,55,"硬"],["street sign","路牌",46,52,"硬"],
+ ["traffic light","紅綠燈",40,45,"電"],["fire engine","消防車",88,80,"硬"],["ambulance","救護車",84,72,"硬"],
+ ["police van","警車",86,74,"硬"],["limousine","禮車",82,70,"硬"],["sports car","跑車",90,58,"硬"],
+ ["racer","賽車",92,52,"硬"],["mountain bike","登山車",60,44,"硬"],["moped","輕型機車",72,46,"硬"],
+ ["tricycle","三輪車",46,38,"硬"],["unicycle","獨輪車",44,30,"硬"],["go-kart","卡丁車",70,44,"硬"],
+ ["speedboat","快艇",84,55,"硬"],["canoe","獨木舟",58,42,"硬"],["airliner","客機",98,70,"硬"],
+ ["warplane","戰鬥機",99,68,"硬"],["space shuttle","太空梭",99,85,"硬"],["rocket","火箭",97,60,"熱"],
+ ["submarine","潛水艇",94,88,"硬"],["tank","坦克",97,95,"硬"],["cannon","大砲",95,70,"硬"],
+ ["missile","飛彈",98,40,"熱"],["revolver","左輪手槍",92,30,"硬"],["rifle","步槍",95,38,"硬"],
+ ["bow","弓",78,26,"利"],["arrow","箭",72,14,"利"],["guillotine","斷頭台",90,55,"利"],
+ ["throne","王座",66,72,"硬"],["rocking chair","搖椅",56,52,"硬"],["folding chair","摺疊椅",54,40,"硬"],
+ ["barber chair","理髮椅",58,60,"硬"],["toilet seat","馬桶座",48,55,"硬"],["bathtub","浴缸",68,80,"硬"],
+ ["shower cap","浴帽",22,14,"軟"],["swimming trunks","泳褲",24,16,"軟"],["bikini","比基尼",26,12,"軟"],
+ ["miniskirt","迷你裙",25,12,"軟"],["kimono","和服",30,20,"軟"],["lab coat","實驗袍",28,22,"軟"],
+ ["military uniform","軍服",44,40,"軟"],["apron","圍裙",26,24,"軟"],["diaper","尿布",23,18,"軟"],
+ ["teddy bear","泰迪熊",35,45,"軟"],["jack-o'-lantern","南瓜燈",50,30,"熱"],["christmas stocking","聖誕襪",28,18,"軟"]
+];
+
+/* ---------- AI 隨機物品池（單人模式） ---------- */
+var AI_POOL=[
+ ["沐浴乳",45,20,"滑"],["叉子",57,18,"利"],["拖鞋",45,22,"鈍"],["菜刀",89,25,"利"],
+ ["枕頭",32,60,"軟"],["安全帽",38,85,"硬"],["貓",58,25,"活物"],["香蕉",30,14,"食物"],
+ ["吹風機",56,30,"熱"],["手機",66,30,"電"],["剪刀",80,22,"利"],["棉被",30,65,"軟"],
+ ["啞鈴",82,65,"硬"],["西瓜",60,45,"食物"],["雨傘",52,30,"利"],["馬桶吸盤",55,30,"滑"],
+ ["鍵盤",54,38,"硬"],["泰迪熊",35,45,"軟"],["打火機",58,16,"熱"],["平底鍋",78,60,"硬"],
+ ["衛生紙",22,12,"軟"],["烏龜",45,88,"活物"],["蜂蜜罐",34,14,"滑"],["棒球棒",84,45,"鈍"]
+];
+
+/* ---------- 拍攝挑戰 ---------- */
+var CHALLENGES=[
+ "把你的手比在物品旁邊，一起入鏡",
+ "從物品的左邊斜 45 度拍",
+ "把物品拿起來，離開桌面拍",
+ "從正上方俯拍物品",
+ "手指著物品一起入鏡",
+ "把物品靠在牆邊拍",
+ "從物品的右邊低角度拍",
+ "比一個讚的手勢在物品旁邊",
+ "把物品放在手掌上拍（太大就扶著它）",
+ "讓物品跟你的鞋子一起入鏡"
+];
+
+/* ---------- 地端模型 ---------- */
+var cocoModel=null, mnModel=null, modelsTried=false, modelsLoading=null;
+function setModelStatus(txt,cls){$("model-status").textContent=txt;$("model-dot").className="dot "+(cls||"")}
+function loadModels(){
+  if(modelsLoading) return modelsLoading;
+  modelsLoading=(async function(){
+    setModelStatus("地端 AI 模型載入中…（第一次要下載，稍等）","load");
+    var ok=[];
+    try{
+      if(window.cocoSsd){cocoModel=await cocoSsd.load({base:"lite_mobilenet_v2"});ok.push("COCO-SSD")}
+    }catch(e){console.warn("coco load fail",e)}
+    try{
+      if(window.mobilenet){mnModel=await mobilenet.load({version:2,alpha:0.5});ok.push("MobileNet")}
+    }catch(e){console.warn("mn load fail",e)}
+    modelsTried=true;
+    if(ok.length) setModelStatus("地端 AI 就緒："+ok.join(" + ")+"（照片不離開手機）","ok");
+    else setModelStatus("模型載入失敗，將用圖像特徵判定（檢查網路後重新整理）","bad");
+    return ok.length>0;
+  })();
+  return modelsLoading;
+}
+
+/* ---------- 圖像特徵與實物驗證 ---------- */
+function imgToCanvas(img,w,h){
+  var c=document.createElement("canvas");c.width=w;c.height=h;
+  c.getContext("2d").drawImage(img,0,0,w,h);return c;
+}
+function features(canvas){
+  var w=canvas.width,h=canvas.height;
+  var d=canvas.getContext("2d").getImageData(0,0,w,h).data;
+  var r=0,g=0,b=0,bright=0,sat=0,glare=0,n=w*h,gray=new Float32Array(n);
+  for(var i=0,p=0;i<d.length;i+=4,p++){
+    r+=d[i];g+=d[i+1];b+=d[i+2];
+    var mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);
+    sat+=mx? (mx-mn)/mx:0;
+    var gy=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+    gray[p]=gy;bright+=gy;
+    if(d[i]>245&&d[i+1]>245&&d[i+2]>245) glare++;
+  }
+  var edge=0,ec=0;
+  for(var y=1;y<h-1;y++)for(var x=1;x<w-1;x++){
+    var idx=y*w+x;
+    var gx=gray[idx+1]-gray[idx-1], gy2=gray[idx+w]-gray[idx-w];
+    edge+=Math.sqrt(gx*gx+gy2*gy2);ec++;
+  }
+  return {r:r/n,g:g/n,b:b/n,bright:bright/n,sat:sat/n,edge:edge/ec,
+          glare:glare/n,gray:gray,w:w,h:h};
+}
+/* 摩爾紋：對欄平均亮度做 FFT，找高頻週期峰值（螢幕像素網格的特徵） */
+function moireScore(f){
+  var N=128, prof=new Float32Array(N);
+  var stepX=f.w/N;
+  for(var x=0;x<N;x++){
+    var sx=Math.floor(x*stepX),sum=0;
+    for(var y=0;y<f.h;y++) sum+=f.gray[y*f.w+sx];
+    prof[x]=sum/f.h;
+  }
+  var mean=0;for(var i=0;i<N;i++)mean+=prof[i];mean/=N;
+  var mags=[];
+  for(var k=1;k<N/2;k++){
+    var re=0,im=0;
+    for(var t=0;t<N;t++){
+      var ang=-2*Math.PI*k*t/N, v=prof[t]-mean;
+      re+=v*Math.cos(ang);im+=v*Math.sin(ang);
+    }
+    mags.push(Math.sqrt(re*re+im*im)/N);
+  }
+  var hi=mags.slice(24); /* 高頻段 */
+  var hiMax=Math.max.apply(null,hi);
+  var hiAvg=hi.reduce(function(a,b){return a+b},0)/hi.length||0.001;
+  var peakiness=hiMax/hiAvg;          /* 週期性越強越高 */
+  var strength=hiMax;                 /* 高頻能量強度 */
+  return clamp((peakiness-2.2)*14 + strength*2.2, 0, 100);
+}
+function parallaxScore(f1,f2){
+  /* 兩張灰階圖的平均差異：換角度應該有明顯差異，翻拍同一平面差異小 */
+  var n=Math.min(f1.gray.length,f2.gray.length),diff=0;
+  for(var i=0;i<n;i++) diff+=Math.abs(f1.gray[i]-f2.gray[i]);
+  return diff/n; /* 0~255 */
+}
+function seededStats(f){
+  var seed=Math.floor(f.r*3+f.g*5+f.b*7+f.edge*11+f.bright*13)%9973;
+  function rnd(){seed=(seed*9301+49297)%233280;return seed/233280}
+  var atk=Math.round(24+rnd()*58), def=Math.round(12+rnd()*58);
+  var attr;
+  if(f.edge>26) attr=rnd()>0.5?"利":"硬";
+  else if(f.sat>0.45) attr=pick(["食物","滑","熱"]);
+  else if(f.bright>175) attr=pick(["軟","滑"]);
+  else if(f.bright<70) attr=pick(["硬","鈍"]);
+  else attr=pick(["鈍","軟","硬"]);
+  var colorName = f.r>f.g+25&&f.r>f.b+25?"紅色":f.g>f.r+20&&f.g>f.b+20?"綠色":
+    f.b>f.r+20&&f.b>f.g+15?"藍色":f.bright>190?"白色":f.bright<60?"黑色":"灰色";
+  return {name:colorName+"未知物品",atk:atk,def:def,attr:attr};
+}
+
+/* ---------- 辨識（小模型：信心門檻 + 形狀檢查 + 雙角度交叉確認） ---------- */
+/* COCO 類別的合理寬高比範圍 [min,max]（寬/高）。手機是長條形，
+   方形塑膠小工具寬高比約 1，就算模型喊 97% 也直接駁回。 */
+var SHAPE_RULES={
+ "cell phone":[0.32,0.72],"remote":[0.22,0.62],"knife":[0.12,0.6],"fork":[0.14,0.62],
+ "spoon":[0.18,0.68],"toothbrush":[0.1,0.45],"scissors":[0.25,0.85],"baseball bat":[0.12,0.5],
+ "umbrella":[0.55,1.7],"tie":[0.14,0.5],"carrot":[0.18,0.65],"banana":[0.45,1.9],
+ "hot dog":[0.35,2.4],"keyboard":[1.7,4.2],"mouse":[0.45,1.05],"tv":[1.15,2.4],
+ "laptop":[1.05,2.1],"bottle":[0.24,0.72],"cup":[0.55,1.25],"wine glass":[0.38,0.85],
+ "vase":[0.35,0.95],"bowl":[1.05,2.6],"book":[0.5,1.55],"clock":[0.65,1.5],
+ "sports ball":[0.65,1.5],"apple":[0.65,1.45],"orange":[0.65,1.45],"donut":[0.65,1.5],
+ "person":[0.22,0.95],"chair":[0.45,1.5],"couch":[1.15,3.2],"bed":[0.9,2.6],
+ "dining table":[0.9,3.0],"toilet":[0.5,1.25],"backpack":[0.5,1.25],"handbag":[0.65,1.9],
+ "suitcase":[0.45,1.5],"teddy bear":[0.5,1.35],"hair drier":[0.4,1.5],
+ "microwave":[1.15,2.3],"oven":[0.8,1.7],"refrigerator":[0.42,0.95],"sink":[1.0,2.8],
+ "tennis racket":[0.32,0.8],"skateboard":[1.6,4.5],"surfboard":[0.18,0.55],
+ "bicycle":[1.15,2.6],"motorcycle":[1.2,2.8],"car":[1.35,3.0],"cat":[0.55,2.2],"dog":[0.55,2.4]
+};
+/* 這些小東西若佔滿整個畫面（>75%），多半是模型把背景/桌面誤認，駁回 */
+var SMALL_CLASSES={"cell phone":1,"remote":1,"fork":1,"spoon":1,"knife":1,"mouse":1,
+  "toothbrush":1,"scissors":1,"apple":1,"orange":1,"donut":1,"cup":1,"bottle":1};
+/* 長條形物品橫放也合理：寬高比或其倒數落在範圍內都算過（方形仍駁回） */
+var ELONGATED={"cell phone":1,"remote":1,"knife":1,"fork":1,"spoon":1,"toothbrush":1,
+  "scissors":1,"baseball bat":1,"tie":1,"carrot":1,"bottle":1,"tennis racket":1,
+  "surfboard":1,"banana":1,"hot dog":1,"umbrella":1};
+function shapeCheck(cls,bbox,imgW,imgH){
+  var w=bbox[2],h=bbox[3];
+  if(w<=4||h<=4) return {ok:false,why:"框太小，不像真的抓到物品"};
+  var ratio=w/h, rule=SHAPE_RULES[cls];
+  if(rule){
+    var inRange=ratio>=rule[0]&&ratio<=rule[1];
+    var recip=1/ratio;
+    var inRecip=ELONGATED[cls]&&recip>=rule[0]&&recip<=rule[1];
+    if(!inRange&&!inRecip)
+      return {ok:false,why:"形狀不像（寬高比 "+ratio.toFixed(2)+"，這類物品通常是 "+
+        rule[0]+"–"+rule[1]+(ELONGATED[cls]?"，橫放也一樣":"")+"）"};
+  }
+  var areaFrac=(w*h)/(imgW*imgH);
+  if(SMALL_CLASSES[cls]&&areaFrac>0.75)
+    return {ok:false,why:"佔滿整個畫面，不像一件小物品"};
+  if(areaFrac<0.004) return {ok:false,why:"在畫面裡小到不合理"};
+  return {ok:true};
+}
+/* 回傳 {item, rejected:[{name,conf,why}]}；item 為 null 代表認不出來 */
+async function recognize(canvasA,canvasB){
+  var rejected=[], blocked={}, results=[];
+  if(cocoModel){
+    var byClass={};
+    var canvases=canvasB?[canvasA,canvasB]:[canvasA];
+    for(var ci=0;ci<canvases.length;ci++){
+      try{
+        var preds=await cocoModel.detect(canvases[ci]);
+        preds.forEach(function(p){
+          if(p.score<0.5||!COCO[p.class])return;
+          var chk=shapeCheck(p.class,p.bbox,canvases[ci].width,canvases[ci].height);
+          if(!chk.ok){
+            if(!blocked[p.class]){
+              blocked[p.class]=1;
+              rejected.push({name:COCO[p.class][0],conf:p.score,why:chk.why});
+            }
+            return;
+          }
+          var e=byClass[p.class]||(byClass[p.class]={scores:[],shots:{}});
+          e.scores.push(p.score);e.shots[ci]=1;
+        });
+      }catch(e){console.warn(e)}
+    }
+    Object.keys(byClass).forEach(function(cls){
+      if(blocked[cls])return; /* 任一角度形狀不合，整類駁回 */
+      var e=byClass[cls], t=COCO[cls];
+      var best=Math.max.apply(null,e.scores);
+      var bothShots=Object.keys(e.shots).length>=2;
+      /* 人類通常是挑戰要求入鏡的手/人，降權；只在一個角度出現也要扣 */
+      var w=best*(cls==="person"?0.55:1)*(bothShots?1.12:0.82);
+      if(w>=0.62) results.push({name:t[0],atk:t[1],def:t[2],attr:t[3],conf:best,
+        weight:w*1.15,src:"COCO-SSD"+(bothShots?"（雙角度確認）":"")});
+      else if(best>=0.6) rejected.push({name:t[0],conf:best,
+        why:bothShots?"信心不夠高":"只在一個角度出現、信心不夠高"});
+    });
+  }
+  if(mnModel){
+    try{
+      var mp=await mnModel.classify(canvasA,5);
+      mp.forEach(function(p){
+        var cn=p.className.toLowerCase();
+        for(var i=0;i<MN_KEYWORDS.length;i++){
+          var k=MN_KEYWORDS[i];
+          if(cn.indexOf(k[0])!==-1){
+            /* MobileNet 沒有框可驗形狀，門檻拉高；已被形狀駁回的名稱不准換個模型偷渡 */
+            var need=(k[1]==="手機"||k[1]==="遙控器")?0.32:0.18;
+            var wasRejected=rejected.some(function(r){return r.name===k[1]});
+            if(p.probability>=need&&!wasRejected)
+              results.push({name:k[1],atk:k[2],def:k[3],attr:k[4],conf:p.probability,
+                            weight:p.probability,src:"MobileNet"});
+            break;
+          }
+        }
+      });
+    }catch(e){console.warn(e)}
+  }
+  results.sort(function(a,b){return b.weight-a.weight});
+  return {item:results[0]||null,rejected:rejected};
+}
+
+/* ---------- 進階辨識：SmolVLM 視覺語言模型（Transformers.js + WebGPU） ---------- */
+var vlm={enabled:false,size:"256",lib:null,processor:null,model:null,
+         loading:null,readyFor:null,failedFor:null};
+var VLM_MODELS={"256":{id:"HuggingFaceTB/SmolVLM-256M-Instruct",mb:170},
+                "500":{id:"HuggingFaceTB/SmolVLM-500M-Instruct",mb:330}};
+function setVlmStatus(txt,cls){
+  var el=$("vlm-status");el.textContent=txt;el.className="vlm-status "+(cls||"");
+}
+function setVlmProgress(frac){
+  var bar=$("vlm-bar");
+  if(frac==null){bar.style.display="none";return}
+  bar.style.display="block";
+  $("vlm-bar-fill").style.width=Math.round(clamp(frac,0,1)*100)+"%";
+}
+async function ensureVLM(){
+  if(vlm.readyFor===vlm.size&&vlm.model) return true;
+  if(vlm.loading) return vlm.loading;
+  vlm.loading=(async function(){
+    var info=VLM_MODELS[vlm.size];
+    if(!navigator.gpu) throw new Error("這個瀏覽器沒有 WebGPU（iPhone Safari 與部分安卓瀏覽器不支援）");
+    var adapter=null;
+    try{adapter=await navigator.gpu.requestAdapter()}catch(e){}
+    if(!adapter) throw new Error("拿不到 WebGPU 裝置，這支手機/瀏覽器跑不了大模型");
+    setVlmStatus("下載 SmolVLM-"+vlm.size+"M 中（約 "+info.mb+" MB，第一次要等，之後有快取）…","load");
+    setVlmProgress(0.01);
+    if(!vlm.lib){
+      /* Transformers.js 只有 ES module 版，進階模式開啟時才從 CDN 動態載入 */
+      vlm.lib=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js");
+      vlm.lib.env.allowLocalModels=false;
+    }
+    var files={};
+    function onProgress(d){
+      if(d&&d.status==="progress"&&d.file){
+        files[d.file]={loaded:d.loaded||0,total:d.total||0};
+        var l=0,t=0;
+        Object.keys(files).forEach(function(f){l+=files[f].loaded;t+=files[f].total});
+        if(t>0){
+          setVlmProgress(l/t);
+          setVlmStatus("下載 SmolVLM-"+vlm.size+"M 中… "+
+            Math.round(l/1048576)+" / 約 "+info.mb+" MB（"+Math.round(l/t*100)+"%）","load");
+        }
+      }
+    }
+    vlm.processor=await vlm.lib.AutoProcessor.from_pretrained(info.id,
+      {progress_callback:onProgress});
+    vlm.model=await vlm.lib.AutoModelForVision2Seq.from_pretrained(info.id,{
+      dtype:{embed_tokens:"q8",vision_encoder:"q4",decoder_model_merged:"q4"},
+      device:"webgpu",progress_callback:onProgress});
+    vlm.readyFor=vlm.size;vlm.failedFor=null;
+    setVlmProgress(null);
+    setVlmStatus("進階辨識就緒：SmolVLM-"+vlm.size+"M 已載入，拍照時會由它看圖判定。","ok");
+    return true;
+  })();
+  try{return await vlm.loading}
+  catch(e){
+    vlm.failedFor=vlm.size;vlm.readyFor=null;vlm.model=null;vlm.processor=null;
+    setVlmProgress(null);
+    setVlmStatus("進階模型載入失敗（"+(e&&e.message?e.message:e)+"）。已自動降級回小模型，照樣能玩。","bad");
+    throw e;
+  }finally{vlm.loading=null}
+}
+var VLM_ATTR_MAP={hard:"硬",soft:"軟",sharp:"利",blunt:"鈍",alive:"活物",
+  slippery:"滑",hot:"熱",electric:"電",food:"食物"};
+function parseVlmAnswer(text){
+  var obj=null;
+  var m=text.match(/\{[\s\S]*\}/);
+  if(m){try{obj=JSON.parse(m[0])}catch(e){}}
+  if(!obj){
+    /* 小模型 JSON 常寫壞，退而求其次用正則撈欄位 */
+    obj={};
+    var grab=function(re){var g=text.match(re);return g?g[1].trim():null};
+    obj.name=grab(/"?name(?:_zh)?"?\s*[:：]\s*"?([^",}\n]+)/i);
+    obj.attack=grab(/"?attack"?\s*[:：]\s*(\d+)/i);
+    obj.defense=grab(/"?defense"?\s*[:：]\s*(\d+)/i);
+    obj.attribute=grab(/"?attribute"?\s*[:：]\s*"?([a-zA-Z]+)/i);
+    obj.description=grab(/"?description"?\s*[:：]\s*"?([^"}\n]+)/i);
+    obj.reason=grab(/"?reason"?\s*[:：]\s*"?([^"}\n]+)/i);
+  }
+  var name=String(obj.name_zh||obj.name||"").trim().slice(0,14);
+  if(!name||/^(unknown|object|item|thing)$/i.test(name)) return null;
+  var atk=clamp(Math.round(parseFloat(obj.attack)||45),5,99);
+  var def=clamp(Math.round(parseFloat(obj.defense)||35),5,99);
+  var attr=VLM_ATTR_MAP[String(obj.attribute||"").toLowerCase()]||"鈍";
+  return {name:name,atk:atk,def:def,attr:attr,conf:0,
+    src:"SmolVLM-"+vlm.size+"M 進階辨識",
+    noteLabel:"SmolVLM 看圖評語",prophecyLabel:"SmolVLM 賽前預言",
+    vlmDesc:String(obj.description||"").trim().slice(0,140),
+    vlmReason:String(obj.reason||"").trim().slice(0,160)};
+}
+async function recognizeVLM(canvas){
+  await ensureVLM();
+  var lib=vlm.lib;
+  var small=imgToCanvas(canvas,512,Math.round(512*canvas.height/canvas.width));
+  var ctx=small.getContext("2d");
+  var data=ctx.getImageData(0,0,small.width,small.height);
+  var image=new lib.RawImage(data.data,small.width,small.height,4);
+  var prompt="Look at the main object in the center of this photo. "+
+    "It will be used as a gladiator weapon in a funny game. "+
+    "Reply with ONLY one JSON object, no other text: "+
+    '{"name_zh":"the object name in Traditional Chinese if you can, otherwise English, max 6 words",'+
+    '"description":"one short sentence describing what you see",'+
+    '"attack":<integer 5-99, how strong it is as a weapon>,'+
+    '"defense":<integer 5-99>,'+
+    '"attribute":"one of hard, soft, sharp, blunt, alive, slippery, hot, electric, food",'+
+    '"reason":"one funny sentence on how this object could win a fight"}';
+  var messages=[{role:"user",content:[{type:"image"},{type:"text",text:prompt}]}];
+  var text=vlm.processor.apply_chat_template(messages,{add_generation_prompt:true});
+  var inputs=await vlm.processor(text,[image],{do_image_splitting:false});
+  var gen=vlm.model.generate(Object.assign({},inputs,
+    {max_new_tokens:180,do_sample:false}));
+  var timeout=new Promise(function(_,rej){
+    setTimeout(function(){rej(new Error("辨識逾時（超過 120 秒）"))},120000)});
+  var output=await Promise.race([gen,timeout]);
+  var promptLen=inputs.input_ids.dims[inputs.input_ids.dims.length-1];
+  var decoded=vlm.processor.batch_decode(
+    output.slice(null,[promptLen,null]),{skip_special_tokens:true});
+  var item=parseVlmAnswer(decoded[0]||"");
+  if(!item) throw new Error("大模型回答看不懂（原文："+String(decoded[0]||"").slice(0,80)+"）");
+  return item;
+}
+
+
+/* ---------- 設定：辨識模式三選一 + 雲端 Gemini key ---------- */
+var LS_KEY="shi-wu-dui-jue.gemini-key", LS_MODE="shi-wu-dui-jue.mode", LS_SIZE="shi-wu-dui-jue.vlm-size";
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lsRemove(k){try{localStorage.removeItem(k)}catch(e){}}
+var settings={mode:lsGet(LS_MODE)||"local",key:lsGet(LS_KEY)||""};
+if(["local","vlm","cloud"].indexOf(settings.mode)===-1)settings.mode="local";
+if(settings.mode==="cloud"&&!settings.key)settings.mode="local";
+var savedSize=lsGet(LS_SIZE);
+if(savedSize==="256"||savedSize==="500")vlm.size=savedSize;
+vlm.enabled=settings.mode==="vlm";
+
+function setCloudStatus(txt,cls){
+  var el=$("cloud-status");el.textContent=txt;el.className="vlm-status "+(cls||"");
+}
+function setModeStatus(txt,cls){
+  var el=$("mode-status");el.textContent=txt;el.className="vlm-status "+(cls||"");
+}
+function applySettingsUI(){
+  vlm.enabled=settings.mode==="vlm";
+  var btns=$("mode-list").querySelectorAll(".mode-opt");
+  btns.forEach(function(btn){
+    var on=btn.getAttribute("data-mode")===settings.mode;
+    btn.classList.toggle("on",on);
+    btn.setAttribute("aria-checked",on?"true":"false");
+  });
+  $("cloud-mode-sub").textContent=settings.key
+    ?"已存入 key，可使用。照片會送到 Google Gemini 判定，燒你自己的額度，失敗自動降級小模型。"
+    :"需要先在下方存入你的 Gemini API key。照片會送到 Google 判定，最聰明、中文也準。";
+  $("mode-chip").textContent=
+    settings.mode==="cloud"?"辨識模式：雲端 Gemini · 照片送 Google 判定":
+    settings.mode==="vlm"?"辨識模式：地端進階 SmolVLM · 照片不離開手機":
+    "辨識模式：地端小模型 · 照片不離開手機";
+  if(document.activeElement!==$("gemini-key"))$("gemini-key").value=settings.key;
+  syncVlmUI();
+}
+function setMode(mode){
+  if(mode==="cloud"&&!settings.key){
+    setModeStatus("雲端模式需要先存入 Gemini API key——在下方貼上 key、按儲存，就能選了。","bad");
+    setCloudStatus("還沒有 key。照上面步驟去 Google AI Studio 拿免費 key，貼進來按儲存。","bad");
+    $("cloud-panel").scrollIntoView({behavior:"smooth",block:"start"});
+    setTimeout(function(){$("gemini-key").focus()},350);
+    return false;
+  }
+  settings.mode=mode;lsSet(LS_MODE,mode);
+  applySettingsUI();
+  if(mode==="local"){
+    setModeStatus("目前使用地端小模型：不需金鑰、照片不離開手機。","ok");
+    setVlmProgress(null);setVlmStatus("進階辨識未啟用，目前使用預設小模型。","");
+  }else if(mode==="vlm"){
+    setModeStatus("目前使用地端進階 SmolVLM：照片不離開手機，失敗自動降級小模型。","ok");
+    if(vlm.readyFor===vlm.size)
+      setVlmStatus("進階辨識就緒：SmolVLM-"+vlm.size+"M 已載入，拍照時會由它看圖判定。","ok");
+    else ensureVLM().catch(function(){});
+  }else{
+    setModeStatus("目前使用雲端 Gemini：拍照後第一張照片會送到 Google 判定，失敗自動降級小模型。","ok");
+    setVlmProgress(null);setVlmStatus("進階辨識未啟用（目前是雲端模式）。","");
+  }
+  return true;
+}
+
+/* 雲端呼叫：主模型 gemini-3.5-flash-lite（2.5-flash 已對新使用者停用，會回 404），
+   key 走 x-goog-api-key header，要求 JSON 回傳。
+   若模型回 404（不存在／未開放），自動依序換下一個 flash 模型重試，
+   回傳 {data, model} 讓呼叫端顯示實際使用的模型名。 */
+var GEMINI_MODELS=["gemini-3.5-flash-lite","gemini-3.5-flash","gemini-flash-latest",
+                   "gemini-2.5-flash-lite","gemini-2.0-flash"];
+var geminiModelUsed=null; /* 上次成功用的模型，之後優先用它，少試錯 */
+async function geminiGenerate(parts,key){
+  var models=GEMINI_MODELS.slice();
+  if(geminiModelUsed&&models.indexOf(geminiModelUsed)>0){
+    models.splice(models.indexOf(geminiModelUsed),1);
+    models.unshift(geminiModelUsed);
+  }
+  var lastErr=null;
+  for(var i=0;i<models.length;i++){
+    var model=models[i];
+    var url="https://generativelanguage.googleapis.com/v1beta/models/"+
+            encodeURIComponent(model)+":generateContent";
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort()},45000):null;
+    var res;
+    try{
+      res=await fetch(url,{
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-goog-api-key":key},
+        body:JSON.stringify({
+          contents:[{parts:parts}],
+          generationConfig:{responseMimeType:"application/json",temperature:0.7}
+        }),
+        signal:ctrl?ctrl.signal:undefined
+      });
+    }catch(e){
+      if(e&&e.name==="AbortError")throw new Error("連線逾時（45 秒沒回應），檢查網路後再試");
+      throw new Error("連不上 Google（"+(e&&e.message?e.message:e)+"），檢查網路後再試");
+    }finally{if(timer)clearTimeout(timer)}
+    var raw=await res.text(),data=null;
+    try{data=JSON.parse(raw)}catch(e){}
+    if(!res.ok){
+      var msg=data&&data.error&&data.error.message?data.error.message:raw.slice(0,160);
+      lastErr=new Error("Gemini 回應 HTTP "+res.status+"（模型 "+model+"）"+(msg?"："+msg:""));
+      if(res.status===404)continue; /* 模型不存在／未開放 → 換下一個 flash 模型 */
+      throw lastErr;
+    }
+    if(!data)throw new Error("Gemini 回傳的不是 JSON（原文："+raw.slice(0,80)+"）");
+    geminiModelUsed=model;
+    return {data:data,model:model};
+  }
+  throw lastErr||new Error("Gemini 沒有可用的 flash 模型");
+}
+function geminiText(data){
+  var cand=data&&data.candidates&&data.candidates[0];
+  var parts=cand&&cand.content&&cand.content.parts;
+  var text=parts?parts.map(function(pt){return pt.text||""}).join(""):"";
+  if(!text.trim()){
+    var why=(data&&data.promptFeedback&&data.promptFeedback.blockReason)||
+            (cand&&cand.finishReason)||"沒有回傳內容";
+    throw new Error("Gemini 沒有給判定（"+why+"）");
+  }
+  return text;
+}
+function parseCloudAnswer(text,model){
+  var obj=null,m=text.match(/\{[\s\S]*\}/);
+  if(m){try{obj=JSON.parse(m[0])}catch(e){}}
+  if(!obj)return null;
+  var name=String(obj.name||"").trim().slice(0,14);
+  if(!name||/^(unknown|object|item|thing|未知物品)$/i.test(name))return null;
+  var attr=String(obj.attribute||"").trim();
+  if(ATTRS.indexOf(attr)===-1)attr=VLM_ATTR_MAP[attr.toLowerCase()]||"鈍";
+  return {name:name,
+    atk:clamp(Math.round(parseFloat(obj.attack)||45),5,99),
+    def:clamp(Math.round(parseFloat(obj.defense)||35),5,99),
+    attr:attr,conf:0,src:"雲端 Gemini（"+(model||"flash")+"）",
+    noteLabel:"雲端 Gemini 看圖評語",prophecyLabel:"雲端 Gemini 賽前預言",
+    vlmReason:String(obj.reason||"").trim().slice(0,200)};
+}
+async function recognizeCloud(canvas){
+  if(!settings.key)throw new Error("還沒有存入 Gemini API key");
+  var scale=Math.min(1,1024/Math.max(canvas.width,canvas.height));
+  var small=imgToCanvas(canvas,Math.round(canvas.width*scale),Math.round(canvas.height*scale));
+  var b64=small.toDataURL("image/jpeg",0.85).split(",")[1];
+  var prompt="這是一張即時拍攝的實物照片，會用在一個好笑的對決遊戲裡：兩件物品當武器 PK。"+
+    "請看照片中央的主要物品（忽略旁邊的手、桌面與背景），用繁體中文回傳一個 JSON 物件，不要有其他文字："+
+    '{"name":"物品名稱（繁體中文，最多 8 個字）",'+
+    '"attack":<5-99 的整數，當武器的攻擊力>,'+
+    '"defense":<5-99 的整數，防禦力>,'+
+    '"attribute":"硬、軟、利、鈍、活物、滑、熱、電、食物 其中一個",'+
+    '"reason":"一句好笑的繁體中文，說明這件物品可能怎麼贏下對決（例如太滑害對方摔倒）"}';
+  var out=await geminiGenerate(
+    [{inlineData:{mimeType:"image/jpeg",data:b64}},{text:prompt}],settings.key);
+  var text=geminiText(out.data);
+  var item=parseCloudAnswer(text,out.model);
+  if(!item)throw new Error("Gemini 回答看不懂（原文："+text.slice(0,80)+"）");
+  return item;
+}
+async function testGeminiKey(){
+  var key=$("gemini-key").value.trim()||settings.key;
+  if(!key){setCloudStatus("先貼上 key 再測試。","bad");$("gemini-key").focus();return}
+  var btn=$("btn-key-test");
+  btn.disabled=true;btn.textContent="測試中…";
+  setCloudStatus("連線 Google Gemini 中…（會用掉一點點額度）","load");
+  try{
+    var out=await geminiGenerate(
+      [{text:'只回傳這個 JSON，不要其他文字：{"ok":true}'}],key);
+    var text=geminiText(out.data),obj=null;
+    try{obj=JSON.parse(text.match(/\{[\s\S]*\}/)[0])}catch(e){}
+    if(obj&&obj.ok)
+      setCloudStatus("連線成功！這把 key 能用（模型 "+out.model+"）。按儲存後，把上方辨識模式切到「雲端 Gemini」就能用雲端辨識。","ok");
+    else
+      setCloudStatus("有連上 Gemini（模型 "+out.model+"），但回傳內容怪怪的（"+text.slice(0,80)+"）。key 本身應該是通的。","warn");
+  }catch(e){
+    setCloudStatus("測試失敗："+(e&&e.message?e.message:e)+"。檢查 key 有沒有貼完整、網路是否正常。","bad");
+  }finally{btn.disabled=false;btn.textContent="測試連線"}
+}
+
+/* ---------- 遊戲狀態 ---------- */
+var game={mode:2,turn:1,players:[null,null],score:[0,0],stream:null,facing:"environment",
+          shots:[],challenge:"",busy:false};
+
+function startGame(mode){
+  game.mode=mode;game.turn=1;game.players=[null,null];game.shots=[];
+  loadModels();
+  beginCapture(1);
+}
+function beginCapture(player){
+  game.turn=player;game.shots=[];game.busy=false;
+  game.challenge=pick(CHALLENGES);
+  $("challenge-txt").textContent=game.challenge;
+  var badge=$("turn-badge");
+  badge.textContent="玩家 "+player;
+  badge.className="turn-badge p"+player;
+  $("turn-sub").textContent=player===1?"去找一件你覺得最強的物品":"換你了，找一件能剋他的";
+  $("thumbs").classList.add("hidden");
+  $("cap-result").innerHTML="";
+  $("analyzing").classList.add("hidden");
+  $("cap-controls").classList.remove("hidden");
+  updateShotUI();
+  show("scr-cap");
+  ensureCamera();
+}
+function updateShotUI(){
+  var n=game.shots.length;
+  $("shotcount").textContent=n>=2?"拍攝完成":"第 "+(n+1)+" 張 / 共 2 張";
+  $("cap-hint").textContent=
+    n===0?"先完成上面的挑戰，再按快門拍第 1 張。":
+    n===1?"很好！現在換個角度（往左或往右移動），拍第 2 張證明它是立體實物。":"";
+}
+
+/* ---------- 相機 ---------- */
+async function ensureCamera(){
+  $("cambox").classList.remove("hidden");
+  if(game.stream && game.stream.active){attachStream();return}
+  $("cam-msg").classList.remove("hidden");
+  $("cam-msg-t").textContent="開啟相機中…";
+  $("cam-msg-b").textContent="瀏覽器會跳出權限詢問，請按允許。只接受即時拍攝，這是防作弊的一部分。";
+  $("btn-cam-retry").classList.add("hidden");
+  $("btn-shutter").disabled=true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camError("這個瀏覽器不支援相機","請用手機瀏覽器（Chrome / Safari）開啟這一頁再試。");
+    return;
+  }
+  try{
+    game.stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:game.facing,width:{ideal:1280},height:{ideal:1600}},audio:false});
+    attachStream();
+  }catch(e){
+    var msg="相機權限被拒絕或無法使用。請到瀏覽器設定允許相機權限，再按下面的按鈕重試。";
+    if(e&&e.name==="NotFoundError") msg="找不到相機裝置。請確認手機相機可用，或換一支手機試試。";
+    if(e&&e.name==="NotReadableError") msg="相機被其他 App 佔用了，關掉其他相機 App 後重試。";
+    camError("相機開不起來",msg);
+  }
+}
+function attachStream(){
+  var v=$("cam");v.srcObject=game.stream;
+  v.play().catch(function(){});
+  $("cam-msg").classList.add("hidden");
+  $("btn-shutter").disabled=false;
+}
+function camError(t,b){
+  $("cam-msg").classList.remove("hidden");
+  $("cam-msg-t").textContent=t;$("cam-msg-b").textContent=b;
+  $("btn-cam-retry").classList.remove("hidden");
+  $("btn-shutter").disabled=true;
+}
+/* 徹底關閉相機：停掉所有 tracks、清掉 srcObject、隱藏預覽，釋放資源省電。
+   下一位玩家 / 重拍 / 下一局需要拍攝時，beginCapture 會經 ensureCamera 重新開啟。 */
+function stopCamera(){
+  if(game.stream){game.stream.getTracks().forEach(function(t){t.stop()});game.stream=null}
+  var v=$("cam");
+  try{v.pause()}catch(e){}
+  v.srcObject=null;
+  $("btn-shutter").disabled=true;
+  $("cambox").classList.add("hidden");
+}
+$("btn-cam-retry").addEventListener("click",ensureCamera);
+$("btn-flip").addEventListener("click",async function(){
+  game.facing=game.facing==="environment"?"user":"environment";
+  stopCamera();ensureCamera();
+});
+$("btn-quit-cap").addEventListener("click",function(){stopCamera();show("scr-home")});
+
+$("btn-shutter").addEventListener("click",function(){
+  if(game.busy||game.shots.length>=2)return;
+  var v=$("cam");
+  if(!v.videoWidth){camError("畫面還沒就緒","等相機畫面出現後再拍。");return}
+  var fl=$("flash");fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");
+  var c=document.createElement("canvas");
+  var scale=Math.min(1,900/v.videoWidth);
+  c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);
+  c.getContext("2d").drawImage(v,0,0,c.width,c.height);
+  game.shots.push(c);
+  updateShotUI();
+  /* 第二張拍完立刻關相機：辨識、對決、結算期間都不需要預覽，
+     一直開著只會耗電、佔用相機資源。照片已複製到 canvas，不受影響。 */
+  if(game.shots.length===2){stopCamera();analyzeShots();}
+});
+
+/* ---------- 分析兩張照片 ---------- */
+async function analyzeShots(){
+  stopCamera(); /* 保險：辨識期間相機保持關閉（快門處已先關，這裡冪等） */
+  game.busy=true;
+  $("cap-controls").classList.add("hidden");
+  $("thumb1").src=game.shots[0].toDataURL("image/jpeg",0.85);
+  $("thumb2").src=game.shots[1].toDataURL("image/jpeg",0.85);
+  $("thumbs").classList.remove("hidden");
+  $("analyzing").classList.remove("hidden");
+  $("analyzing-t").textContent="實物驗證 + AI 辨識中…";
+  $("analyzing-b").textContent="比對兩張角度、檢查摩爾紋、辨識物品";
+
+  var small1=imgToCanvas(game.shots[0],160,160), small2=imgToCanvas(game.shots[1],160,160);
+  var f1=features(small1), f2=features(small2);
+  var par=parallaxScore(f1,f2);
+  var moire=Math.max(moireScore(f1),moireScore(f2));
+  var glare=Math.max(f1.glare,f2.glare);
+  var suspect=clamp(moire*0.75 + (glare>0.06?(glare-0.06)*500:0) + (par<4?22:0),0,100);
+
+  var item=null, rejected=[], fallbackNote="";
+  if(settings.mode==="cloud"){
+    $("analyzing-t").textContent="雲端 Gemini 看圖判定中…";
+    $("analyzing-b").textContent="實物驗證在本機做；第一張照片已送到 Google 判定，通常幾秒就好";
+    try{
+      item=await recognizeCloud(game.shots[0]);
+    }catch(e){
+      console.warn("cloud failed, fallback",e);
+      fallbackNote="雲端辨識這次失敗（"+(e&&e.message?e.message:e)+"），已自動降級用小模型判定。到設定頁可測試 key 連線。";
+      item=null;
+    }
+  }else if(vlm.enabled){
+    $("analyzing-t").textContent="SmolVLM-"+vlm.size+"M 看圖判定中…";
+    $("analyzing-b").textContent="大模型在手機 GPU 上想答案，可能要幾十秒，畫面卡住是正常的，請不要關掉";
+    try{
+      item=await recognizeVLM(game.shots[0]);
+    }catch(e){
+      console.warn("VLM failed, fallback",e);
+      fallbackNote="進階模型這次失敗（"+(e&&e.message?e.message:e)+"），已自動降級用小模型判定。";
+      item=null;
+    }
+  }
+  if(!item){
+    $("analyzing-t").textContent="實物驗證 + 地端 AI 辨識中…";
+    $("analyzing-b").textContent="比對兩張角度、檢查摩爾紋、辨識物品，全都在手機裡算";
+    await loadModels();
+    var rec=await recognize(game.shots[0],game.shots[1]);
+    item=rec.item;rejected=rec.rejected;
+    if(!item){
+      var s=seededStats(f1);
+      item={name:s.name,atk:s.atk,def:s.def,attr:s.attr,conf:0,
+        src:"小模型認不出來（多半是名單外物品），依顏色紋理判定"+
+          (settings.mode==="local"?"；到設定頁改用進階或雲端辨識可能認得":"")};
+    }
+  }
+  if(rejected.length)
+    item.rejectNote="小模型本來想猜「"+rejected[0].name+"」（自評信心 "+
+      Math.round(rejected[0].conf*100)+"%），但被駁回："+rejected[0].why+"。";
+  if(fallbackNote) item.fallbackNote=fallbackNote;
+  /* 小幅隨機浮動，讓同一物品每次不完全一樣 */
+  item.atk=clamp(Math.round(item.atk*(0.92+Math.random()*0.16)),5,99);
+  item.def=clamp(Math.round(item.def*(0.92+Math.random()*0.16)),5,99);
+
+  var penalty=0, verdict, verdictCls;
+  if(suspect>=62){penalty=0.35;verdict="高度疑似翻拍螢幕";verdictCls="bad"}
+  else if(suspect>=38){penalty=0.18;verdict="有點像翻拍，扣分警告";verdictCls="warn"}
+  else{verdict="實物驗證通過";verdictCls="ok"}
+  if(penalty>0) item.atk=Math.max(5,Math.round(item.atk*(1-penalty)));
+
+  item.photo=game.shots[0].toDataURL("image/jpeg",0.85);
+  item.verify={par:par,moire:moire,glare:glare,suspect:suspect,verdict:verdict,cls:verdictCls,penalty:penalty};
+  item.player=game.turn;
+  game.players[game.turn-1]=item;
+
+  $("analyzing").classList.add("hidden");
+  renderCapResult(item);
+  game.busy=false;
+}
+
+function fighterCard(item,side,showHp){
+  var photo=item.photo
+    ? '<img class="photo" src="'+item.photo+'" alt="'+esc(item.name)+'">'
+    : '<div class="ai-art">'+esc(item.name.slice(0,2))+'</div>';
+  var conf=item.conf>0
+    ? esc(item.src)+' · 模型自評信心 '+Math.round(item.conf*100)+'%（不代表真的準）'
+    : esc(item.src||"");
+  var notes="";
+  if(item.vlmDesc||item.vlmReason)
+    notes+='<div class="vlm-note"><span class="lbl">'+esc(item.noteLabel||"AI 看圖評語")+'</span>'+
+      (item.vlmDesc?esc(item.vlmDesc):"")+
+      (item.vlmReason?'<br>勝負理由：'+esc(item.vlmReason):"")+'</div>';
+  if(item.rejectNote) notes+='<div class="reject-note">'+esc(item.rejectNote)+'</div>';
+  if(item.fallbackNote) notes+='<div class="reject-note">'+esc(item.fallbackNote)+'</div>';
+  var hp=showHp
+    ? '<div class="hpbar"><div class="hpfill" id="hp-'+side+'"></div></div>'+
+      '<div class="hpnum" id="hpnum-'+side+'"></div>'
+    : "";
+  return '<div class="card p'+side+'" id="card-'+side+'">'+
+    '<div class="dmg" id="dmg-'+side+'"></div>'+
+    '<div class="who">'+(item.ai?"AI 對手":"玩家 "+side)+'</div>'+photo+
+    '<div class="name">'+esc(item.name)+'</div>'+
+    '<div class="conf">'+conf+'</div>'+
+    '<div class="stats">'+
+      '<div class="stat"><div class="n">'+item.atk+'</div><div class="l">攻擊</div></div>'+
+      '<div class="stat"><div class="n">'+item.def+'</div><div class="l">防禦</div></div>'+
+      '<div class="stat"><div class="n">'+esc(item.attr)+'</div><div class="l">屬性</div></div>'+
+    '</div>'+notes+hp+'</div>';
+}
+
+function renderCapResult(item){
+  var v=item.verify;
+  var parTxt=v.par<4?"幾乎沒變（可疑）":v.par<10?"有小幅變化":"明顯換了角度";
+  var parCls=v.par<4?"bad":v.par<10?"warn":"ok";
+  var nextLabel=game.mode===2&&game.turn===1?"換玩家 2 拍":"開始對決！";
+  $("cap-result").innerHTML=
+    '<div style="margin-top:16px">'+fighterCard(item,game.turn,false)+'</div>'+
+    '<div class="verify"><h3>實物驗證報告</h3>'+
+      '<div class="vrow"><span class="k">拍攝方式</span><span class="v ok">即時相機（無相簿上傳）</span></div>'+
+      '<div class="vrow"><span class="k">雙角度視差</span><span class="v '+parCls+'">'+parTxt+'</span></div>'+
+      '<div class="vrow"><span class="k">摩爾紋 / 螢幕網格</span><span class="v '+(v.moire>=55?"bad":v.moire>=32?"warn":"ok")+'">'+
+        (v.moire>=55?"偵測到週期紋路":v.moire>=32?"有輕微紋路":"未偵測到")+'</span></div>'+
+      '<div class="vrow"><span class="k">螢幕反光</span><span class="v '+(v.glare>0.08?"warn":"ok")+'">'+
+        (v.glare>0.08?"大面積亮斑":"正常")+'</span></div>'+
+      '<div class="vrow"><span class="k">判定</span><span class="v '+v.cls+'">'+esc(v.verdict)+
+        (v.penalty>0?"，攻擊力 -"+Math.round(v.penalty*100)+"%":"")+'</span></div>'+
+    '</div>'+
+    '<div class="btnrow">'+
+      '<button class="btn ghost" id="btn-retake">不服，重拍</button>'+
+      '<button class="btn" id="btn-next">'+nextLabel+'</button>'+
+    '</div>';
+  $("btn-retake").addEventListener("click",function(){beginCapture(game.turn)});
+  $("btn-next").addEventListener("click",function(){
+    if(game.mode===2&&game.turn===1){beginCapture(2)}
+    else{
+      if(game.mode===1){
+        var t=pick(AI_POOL);
+        game.players[1]={name:t[0],atk:t[1],def:t[2],attr:t[3],conf:0,src:"AI 隨機掏出來的",ai:true,player:2};
+      }
+      stopCamera();startBattle();
+    }
+  });
+  $("cap-result").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ---------- 毒舌講解生成 ---------- */
+/* 特定組合彩蛋：[贏家關鍵字, 輸家關鍵字, 模板] */
+var PAIR_JOKES=[
+ ["沐浴乳","叉子","你的沐浴乳太滑了，對方叉子還沒叉到，先踩到一灘泡泡摔個四腳朝天。{w} 勝！"],
+ ["沐浴乳","*","{l} 衝過來的路上踩到 {w} 擠出來的泡泡，直接滑到場外，裁判都來不及數秒。"],
+ ["香蕉","*","香蕉皮是這世界上最古老的武器。{l} 踩下去的那一刻，物理學站在 {w} 這邊。"],
+ ["貓","*","貓根本沒在打，牠只是坐在 {l} 上面舔毛，{l} 就自己投降了。"],
+ ["烏龜","*","{l} 打了半天，烏龜連頭都沒伸出來。耗到最後，{l} 累到睡著，烏龜以逸待勞獲勝。"],
+ ["枕頭","*","{l} 被枕頭悶到只想睡覺。不是打輸，是睡輸。{w} 的催眠戰術大成功。"],
+ ["棉被","*","棉被一蓋，{l} 的鬥志直接歸零。冬天早上誰贏得了棉被？沒有人。"],
+ ["衛生紙","*","衛生紙看似最弱，但 {l} 關鍵時刻居然要用它……用完之後，{l} 就沒了。"],
+ ["手機","*","{l} 打到一半被手機的通知吸走注意力，滑了三小時短影音，回過神已經輸了。"],
+ ["安全帽","*","{l} 敲了半天只聽到叩叩叩。安全帽表示：你慢慢敲，我先睡一下。"],
+ ["拖鞋","*","拖鞋是台灣家庭的終極武器，媽媽認證。{l} 看到拖鞋舉起來的瞬間就知道大勢已去。"],
+ ["馬桶吸盤","*","馬桶吸盤一吸，{l} 拔都拔不掉。物理性的黏著，就是這麼不講理。"],
+ ["西瓜","*","西瓜又大又重，{l} 光是搬它就閃到腰。還沒開打先進傷兵名單。"],
+ ["蜂蜜","*","{l} 被蜂蜜黏住手腳，掙扎得越用力黏得越緊，最後只能眼睜睜看著 {w} 獲勝。"],
+ ["打火機","*","小小一支打火機，火苗一竄，{l} 本能地退了三步。怕火是寫在基因裡的。"]
+];
+var ATTR_JOKES={
+ "滑|硬":["{l} 再硬也沒用，踩到 {w} 滑出去的那一跤，硬度直接變成摔傷加成。","{w} 什麼都不用做，{l} 自己滑倒、自己撞牆、自己輸掉。全程零接觸。"],
+ "滑|活物":["{l} 四腳朝天滑出去的畫面太美，{w} 贏得毫不費力，連汗都沒流。","活物最怕腳滑。{l} 一踩上 {w}，直接表演原地劈腿，裁判判定無法再戰。"],
+ "滑|利":["{l} 再鋒利，握不住有什麼用？{w} 讓它滑到地上，利器秒變裝飾品。"],
+ "利|軟":["{w} 一劃下去，{l} 直接開花。軟的東西遇到利的，結局從一開始就寫好了。","{l} 本來想用柔軟化解攻擊，結果被 {w} 切得整整齊齊，像在分蛋糕。"],
+ "利|活物":["{l} 看到 {w} 的鋒芒就先退了三步。動物求生本能告訴牠：這場不要打。"],
+ "軟|硬":["{l} 硬碰硬慣了，沒想到被 {w} 整個包住，力量全部被吸走，像打在棉花上。","{w} 用柔軟把 {l} 裹成一團，{l} 再硬也只能在裡面生悶氣。"],
+ "軟|鈍":["{l} 每一擊都被 {w} 吸收，越打越累。鈍器遇到軟墊，就是這麼無力。"],
+ "硬|利":["{l} 砍在 {w} 身上只留下一個白點，自己反而崩了口。硬剋利，教科書等級的。","{w} 站著不動讓 {l} 砍，砍到 {l} 自己捲刃投降。"],
+ "硬|活物":["{l} 咬下去的那一刻就後悔了——{w} 硬到牠牙齒都在抗議。"],
+ "鈍|硬":["{w} 一下一下敲，{l} 再硬也出現裂痕。鈍器打硬物，靠的是耐心跟重量。"],
+ "活物|食物":["這根本不是對決，是開飯。{l} 被 {w} 吃得乾乾淨淨，連渣都不剩。","{w} 看到 {l} 眼睛都亮了。這場比賽的性質從競技變成了進食。"],
+ "活物|軟":["{w} 把 {l} 當成玩具又抓又咬，{l} 只能默默承受。活物對軟物，天生剋制。"],
+ "熱|軟":["{l} 被 {w} 的熱氣燻到軟趴趴，原本的形狀都維持不住，直接融化認輸。"],
+ "熱|活物":["{l} 還沒靠近就被熱浪逼退。{w} 不用出手，溫度就是最好的防線。"],
+ "電|活物":["{l} 碰到 {w} 的瞬間全身毛都豎起來，抖了三秒，決定這輩子不再招惹電器。"],
+ "電|硬":["{w} 一通電，{l} 表面滋滋作響。金屬導電這件事，{l} 用身體學會了。"],
+ "食物|活物":["{l} 本來想吃掉 {w}，結果吃太撐睡著了。{w} 靠著被吃不完的份量逆轉獲勝。"]
+};
+var GENERIC_JOKES=[
+ "{w} 全程氣勢壓制，{l} 從第一回合就被打到懷疑人生。數值不會騙人，{w} 就是比較強。",
+ "這場對決的關鍵在屬性：{wa} 屬性對上 {la} 屬性，{w} 佔盡便宜，{l} 輸得不冤。",
+ "{l} 其實打得不差，但 {w} 的攻擊力擺在那裡，硬實力差距，沒什麼好說的。",
+ "裁判看完都搖頭：{l} 選錯對手了。{w} 這種{wa}屬性的狠角色，本來就不是好惹的。",
+ "{w} 贏得乾淨俐落，{l} 輸得心服口服——至少表面上是這樣，私底下可能在哭。",
+ "兩邊屬性{wa}對{la}，本來還有得打，偏偏 {w} 攻擊力更高一截，{l} 只能含恨吞敗。"
+];
+function explain(winner,loser){
+  var fill=function(s){return s.replace(/\{w\}/g,winner.name).replace(/\{l\}/g,loser.name)
+    .replace(/\{wa\}/g,winner.attr).replace(/\{la\}/g,loser.attr)};
+  for(var i=0;i<PAIR_JOKES.length;i++){
+    var p=PAIR_JOKES[i];
+    if(winner.name.indexOf(p[0])!==-1&&(p[1]==="*"||loser.name.indexOf(p[1])!==-1))
+      return fill(p[2]);
+  }
+  var key=winner.attr+"|"+loser.attr;
+  if(ATTR_JOKES[key]&&Math.random()<0.85) return fill(pick(ATTR_JOKES[key]));
+  return fill(pick(GENERIC_JOKES));
+}
+var HIT_LINES=[
+ "{a} 猛力一擊，{d} 掉了 {n} 點血！","{a} 出手了！{d} 挨了 {n} 點傷害。",
+ "{a} 毫不留情，{d} -{n}！","{a} 抓準時機，{d} 被打掉 {n} 點血。"
+];
+var CRIT_LINES=["暴擊！{a} 這一下太狠了，{d} 直接噴掉 {n} 點血！","{a} 打出會心一擊，{d} -{n}，全場驚呼！"];
+var COUNTER_LINES=["屬性相剋！{a} 的{aa}屬性剋制{da}屬性，{d} 掉了 {n} 點血！"];
+
+/* ---------- 羅馬競技場對決 ---------- */
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+var REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var battleSpeed=1;
+function bsleep(ms){return sleep(REDUCED?Math.min(ms,220):ms/battleSpeed)}
+function anim(el,frames,ms,opts){
+  if(!el||!el.animate||REDUCED) return Promise.resolve();
+  var a=el.animate(frames,Object.assign(
+    {duration:ms/battleSpeed,easing:"ease-out",fill:"forwards"},opts||{}));
+  return a.finished.catch(function(){}).then(function(){try{a.cancel()}catch(e){}});
+}
+
+/* 角鬥士 SVG（面朝右；玩家 2 整體鏡射，物品照片再鏡射回來不變形） */
+function gladiatorSVG(item,side){
+  var main=side===1?"#2f8fe8":"#e8404f", dark=side===1?"#155a96":"#8f1d2a";
+  var skin=side===1?"#e8b08a":"#c98a5e";
+  var uid="g"+side;
+  var weapon;
+  var unflip=side===2?' transform="translate(340 0) scale(-1 1)"':"";
+  if(item.photo){
+    weapon='<clipPath id="wc'+uid+'"><rect x="132" y="0" width="76" height="60" rx="11"/></clipPath>'+
+      '<rect x="129" y="-3" width="82" height="66" rx="13" fill="#8a5a1e"/>'+
+      '<image href="'+item.photo+'" x="132" y="0" width="76" height="60" '+
+        'preserveAspectRatio="xMidYMid slice" clip-path="url(#wc'+uid+')"'+unflip+'/>'+
+      '<rect x="132" y="0" width="76" height="60" rx="11" fill="none" stroke="#ffd23f" stroke-width="3.5"/>';
+  }else{
+    var nm=item.name.slice(0,4);
+    var lines=nm.length>2?[nm.slice(0,2),nm.slice(2)]:[nm];
+    weapon='<rect x="129" y="-3" width="82" height="66" rx="13" fill="#8a5a1e"/>'+
+      '<rect x="132" y="0" width="76" height="60" rx="11" fill="#241a10" stroke="#ffd23f" stroke-width="3.5"/>'+
+      '<text x="170" y="'+(lines.length>1?27:38)+'" text-anchor="middle" fill="#ffd23f" '+
+        'font-size="24" font-weight="900" font-family="inherit"'+unflip+'>'+esc(lines[0])+
+        (lines[1]?'<tspan x="170" dy="26">'+esc(lines[1])+'</tspan>':"")+'</text>';
+  }
+  var strips="";
+  for(var i=0;i<6;i++){
+    var x=76+i*11, rot=-14+i*6;
+    strips+='<rect x="'+x+'" y="148" width="10" height="34" rx="4" fill="'+
+      (i%2?"#7a4a22":"#96602e")+'" transform="rotate('+rot+' '+(x+5)+' 150)"/>';
+  }
+  return '<svg viewBox="0 0 220 252" role="img" aria-label="角鬥士拿著'+esc(item.name)+'">'+
+  '<defs><linearGradient id="cu'+uid+'" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#e8c476"/><stop offset=".55" stop-color="#b8863a"/>'+
+    '<stop offset="1" stop-color="#7c551f"/></linearGradient></defs>'+
+  /* 披風 */
+  '<path d="M84 92 Q40 120 34 196 Q58 186 76 200 Q74 140 92 108 Z" fill="'+dark+'" opacity=".92"/>'+
+  /* 後腿 + 前腿 */
+  '<path d="M92 176 L78 214 L70 240" fill="none" stroke="'+skin+'" stroke-width="17" stroke-linecap="round"/>'+
+  '<path d="M118 176 L134 206 L140 240" fill="none" stroke="'+skin+'" stroke-width="18" stroke-linecap="round"/>'+
+  '<path d="M128 200 L146 204 L150 234 L132 236 Z" fill="url(#cu'+uid+')" stroke="#6b4a1a" stroke-width="2"/>'+
+  '<path d="M58 242 L86 242 L86 249 L56 249 Z" fill="#5a3a18"/>'+
+  '<path d="M128 242 L160 242 L160 249 L126 249 Z" fill="#5a3a18"/>'+
+  /* 裙甲 */
+  strips+
+  /* 軀幹胸甲 */
+  '<path d="M78 92 Q105 80 132 92 L128 152 Q105 162 82 152 Z" fill="url(#cu'+uid+')" stroke="#6b4a1a" stroke-width="2.5"/>'+
+  '<path d="M86 112 Q96 104 104 112 M106 112 Q114 104 124 112" fill="none" stroke="#7c551f" stroke-width="3"/>'+
+  '<path d="M92 132 L118 132 M94 142 L116 142" stroke="#7c551f" stroke-width="3"/>'+
+  '<rect x="80" y="148" width="50" height="10" rx="4" fill="#4a2f12"/>'+
+  '<rect x="99" y="149" width="12" height="8" rx="2" fill="#ffd23f"/>'+
+  /* 盾牌（後手） */
+  '<path d="M30 96 Q62 86 72 104 L70 176 Q50 192 32 178 Q24 136 30 96 Z" fill="'+main+'" stroke="#d9b45c" stroke-width="4"/>'+
+  '<circle cx="50" cy="134" r="13" fill="#d9b45c"/><circle cx="50" cy="134" r="6" fill="'+dark+'"/>'+
+  '<path d="M50 104 L50 120 M50 148 L50 166 M34 134 L40 134 M60 134 L66 134" stroke="#d9b45c" stroke-width="4"/>'+
+  /* 頭 + 頭盔 */
+  '<circle cx="105" cy="66" r="21" fill="'+skin+'"/>'+
+  '<path d="M82 66 Q82 38 105 36 Q128 38 128 66 L120 66 Q120 50 105 49 Q90 50 90 66 Z" fill="url(#cu'+uid+')" stroke="#6b4a1a" stroke-width="2"/>'+
+  '<path d="M105 14 Q122 20 126 40 Q112 30 105 32 Q98 30 84 40 Q88 20 105 14 Z" fill="'+main+'"/>'+
+  '<rect x="101" y="58" width="8" height="20" rx="3" fill="url(#cu'+uid+')" stroke="#6b4a1a"/>'+
+  '<path d="M84 62 L92 62 L90 86 Q84 80 84 62 M126 62 L118 62 L120 86 Q126 80 126 62" fill="url(#cu'+uid+')" stroke="#6b4a1a"/>'+
+  '<circle cx="97" cy="66" r="2.6" fill="#241a10"/><circle cx="114" cy="66" r="2.6" fill="#241a10"/>'+
+  '<path d="M99 82 Q105 86 112 82" fill="none" stroke="#8a5a3a" stroke-width="2.5" stroke-linecap="round"/>'+
+  /* 武器手臂 + 物品（整組揮擊） */
+  '<g class="weapon-arm" id="warm-'+side+'">'+
+    '<path d="M128 100 L152 88 L168 70" fill="none" stroke="'+skin+'" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<path d="M120 92 L140 84 L146 98 L128 108 Z" fill="url(#cu'+uid+')" stroke="#6b4a1a" stroke-width="2"/>'+
+    '<path d="M168 74 L170 58" stroke="#5a3a18" stroke-width="8" stroke-linecap="round"/>'+
+    weapon+
+    '<circle cx="168" cy="70" r="9" fill="'+skin+'"/>'+
+  '</g></svg>';
+}
+function buildArena(a,b){
+  var colors=["#e8b08a","#c98a5e","#8a5a3a","#f2d0a8","#d94f4f","#4f8fd9","#e8e3d5","#7ac74f"];
+  var crowd="";
+  for(var i=0;i<150;i++){
+    crowd+='<i style="background:'+colors[i%colors.length]+
+      ';animation-delay:'+((i*37)%90/100)+'s"></i>';
+  }
+  $("crowd").innerHTML=crowd;
+  $("banner-1").textContent="玩家一";
+  $("banner-2").textContent=b.ai?"AI 對手":"玩家二";
+  function plate(item,side){
+    return '<div class="hp-plate p'+side+'"><div class="who2">'+
+      (item.ai?"AI 對手":"玩家 "+side)+'</div><div class="nm">'+esc(item.name)+'</div>'+
+      '<div class="hpbar"><div class="hpfill" id="hp-'+side+'"></div></div>'+
+      '<div class="hpnum" id="hpnum-'+side+'"></div></div>';
+  }
+  function glad(item,side){
+    return '<div class="gladiator p'+side+'" id="glad-'+side+'"><div class="shadow"></div>'+
+      '<div class="'+(side===2?"flip":"")+'"><div class="glad-inner">'+
+      gladiatorSVG(item,side)+'</div></div></div>';
+  }
+  $("gladiators").innerHTML=plate(a,1)+plate(b,2)+glad(a,1)+glad(b,2);
+  function mini(item,side){
+    var conf=item.conf>0?esc(item.src)+" · 自評 "+Math.round(item.conf*100)+"%":esc(item.src||"");
+    return '<div class="mini-card p'+side+'" id="card-'+side+'">'+
+      '<div class="nm">'+esc(item.name)+'</div><div class="conf">'+conf+'</div>'+
+      '<div class="stats">'+
+      '<div class="stat"><div class="n">'+item.atk+'</div><div class="l">攻擊</div></div>'+
+      '<div class="stat"><div class="n">'+item.def+'</div><div class="l">防禦</div></div>'+
+      '<div class="stat"><div class="n">'+esc(item.attr)+'</div><div class="l">屬性</div></div>'+
+      '</div></div>';
+  }
+  $("stat-strip").innerHTML=mini(a,1)+mini(b,2);
+}
+var ATTR_FX={
+ "利":{word:"唰！",colors:["#ffffff","#ffe9a8","#ffd23f"]},
+ "鈍":{word:"砰！",colors:["#ffd23f","#ff9a3d","#e8dcc2"]},
+ "硬":{word:"鏗！",colors:["#ffffff","#ffd23f","#ffb84d"]},
+ "軟":{word:"噗！",colors:["#ffc7dd","#ffffff","#b388ff"]},
+ "滑":{word:"咻——滑倒！",colors:["#8ad8ff","#ffffff","#38b6ff"]},
+ "熱":{word:"燙燙燙！",colors:["#ff6b35","#ffb84d","#ffe9a8"]},
+ "電":{word:"滋滋滋！",colors:["#fff36b","#ffd23f","#ffffff"]},
+ "活物":{word:"咬！",colors:["#ff8a5e","#ffd23f","#ffffff"]},
+ "食物":{word:"啪嘰！",colors:["#a8e063","#ffd23f","#ff9a3d"]}
+};
+function stagePoint(el,fx,fy){
+  var stage=$("stage"),sr=stage.getBoundingClientRect(),r=el.getBoundingClientRect();
+  return {x:r.left-sr.left+r.width*fx,y:r.top-sr.top+r.height*fy};
+}
+function spawnSparks(x,y,attr,crit){
+  if(REDUCED)return;
+  var stage=$("stage"),fx=ATTR_FX[attr]||ATTR_FX["鈍"];
+  var n=crit?26:15;
+  for(var i=0;i<n;i++){
+    var s=document.createElement("span");s.className="spark";
+    s.style.background=fx.colors[i%fx.colors.length];
+    s.style.left=x+"px";s.style.top=y+"px";
+    stage.appendChild(s);
+    var ang=Math.random()*Math.PI*2,dist=(crit?70:48)*(0.45+Math.random()*0.8);
+    var dx=Math.cos(ang)*dist,dy=Math.sin(ang)*dist+26;
+    s.animate([
+      {transform:"translate(-50%,-50%) rotate("+ang+"rad)",opacity:1},
+      {transform:"translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px)) rotate("+(ang+1.6)+"rad)",opacity:0}
+    ],{duration:(420+Math.random()*260)/battleSpeed,easing:"cubic-bezier(.17,.67,.35,1)"})
+     .finished.catch(function(){}).then((function(el){return function(){el.remove()}})(s));
+  }
+}
+function spawnDust(x,y,big){
+  if(REDUCED)return;
+  var stage=$("stage");
+  for(var i=0;i<(big?9:5);i++){
+    var d=document.createElement("span");d.className="dust";
+    var sz=26+Math.random()*(big?52:34);
+    d.style.width=sz+"px";d.style.height=sz*0.62+"px";
+    d.style.left=(x-sz/2+(Math.random()-0.5)*56)+"px";
+    d.style.top=(y-sz*0.3)+"px";
+    stage.appendChild(d);
+    d.animate([
+      {transform:"translateY(0) scale(.6)",opacity:.9},
+      {transform:"translateY(-"+(16+Math.random()*22)+"px) scale(1.5)",opacity:0}
+    ],{duration:(520+Math.random()*320)/battleSpeed,easing:"ease-out"})
+     .finished.catch(function(){}).then((function(el){return function(){el.remove()}})(d));
+  }
+}
+function cheer(ms){
+  var stage=$("stage");stage.classList.add("cheering");
+  setTimeout(function(){stage.classList.remove("cheering")},ms/battleSpeed);
+}
+function impactFx(defSide,atkItem,crit,dmg){
+  var stage=$("stage"),defEl=$("glad-"+defSide);
+  var p=stagePoint(defEl,defSide===1?0.72:0.28,0.34);
+  spawnSparks(p.x,p.y,atkItem.attr,crit);
+  var feet=stagePoint(defEl,0.5,0.97);spawnDust(feet.x,feet.y,crit);
+  var word=$("impact-word");
+  word.textContent=crit?"暴擊！":(ATTR_FX[atkItem.attr]||{}).word||"砰！";
+  word.classList.remove("go");void word.offsetWidth;word.classList.add("go");
+  var dmgEl=$("dmg-"+defSide);
+  dmgEl.textContent="-"+dmg;
+  dmgEl.style.left=(p.x-24)+"px";dmgEl.style.top=(p.y-58)+"px";
+  dmgEl.classList.remove("go");void dmgEl.offsetWidth;dmgEl.classList.add("go");
+  /* 震屏 */
+  var amp=crit?9:5;
+  anim(stage,[
+    {transform:"translate(0,0)"},
+    {transform:"translate("+(-amp)+"px,"+(amp*0.6)+"px) rotate(-.4deg)"},
+    {transform:"translate("+amp+"px,"+(-amp*0.5)+"px) rotate(.4deg)"},
+    {transform:"translate("+(-amp*0.5)+"px,2px)"},
+    {transform:"translate(0,0)"}],crit?420:300);
+  /* 揮擊弧光 */
+  var slash=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  slash.setAttribute("viewBox","0 0 100 100");slash.classList.add("slash");
+  slash.innerHTML='<path d="M12 82 Q50 6 92 20 Q56 34 30 92 Z" fill="rgba(255,255,255,.85)"/>';
+  slash.style.left=(p.x-stage.clientWidth*0.17)+"px";
+  slash.style.top=(p.y-stage.clientWidth*0.17)+"px";
+  if(defSide===1)slash.style.transform="scaleX(-1)";
+  stage.appendChild(slash);
+  requestAnimationFrame(function(){slash.classList.add("go")});
+  setTimeout(function(){slash.remove()},500/battleSpeed);
+  cheer(crit?1100:650);
+}
+async function animateAttack(turn,atkItem,crit,slip){
+  var atkSide=turn+1,defSide=2-turn;
+  var atkEl=$("glad-"+atkSide),defEl=$("glad-"+defSide);
+  var dir=turn===0?1:-1;
+  var stageW=$("stage").clientWidth;
+  var charge=stageW*0.235;
+  var warm=$("warm-"+atkSide);
+  /* 蓄力：後仰 + 武器高舉 */
+  var feet=stagePoint(atkEl,0.5,0.97);spawnDust(feet.x,feet.y,false);
+  anim(warm,[{transform:"rotate(0deg)"},{transform:"rotate(34deg)"}],170,{easing:"ease-out"});
+  await anim(atkEl,[
+    {transform:"translateX(0) rotate(0deg)"},
+    {transform:"translateX("+(-dir*16)+"px) rotate("+(-dir*4)+"deg)"}],180);
+  /* 衝刺 */
+  var chargeAnim=anim(atkEl,[
+    {transform:"translateX("+(-dir*16)+"px) rotate("+(-dir*4)+"deg)"},
+    {transform:"translateX("+(dir*charge)+"px) rotate("+(dir*3)+"deg)"}],
+    300,{easing:"cubic-bezier(.55,0,.85,.4)"});
+  setTimeout(function(){
+    var f=stagePoint(atkEl,0.5,0.97);spawnDust(f.x,f.y,true);
+  },120/battleSpeed);
+  await chargeAnim;
+  /* 揮擊 */
+  anim(warm,[{transform:"rotate(34deg)"},{transform:"rotate(-72deg)"}],150,
+    {easing:"cubic-bezier(.6,0,.9,.5)"});
+  await bsleep(120);
+  impactFx(defSide,atkItem,crit,animateAttack._dmg);
+  /* 受擊後退（滑屬性相剋時直接滑倒） */
+  if(slip){
+    anim(defEl,[
+      {transform:"translateX(0) rotate(0deg)"},
+      {transform:"translateX("+(dir*30)+"px) translateY(6px) rotate("+(dir*38)+"deg)"},
+      {transform:"translateX("+(dir*36)+"px) translateY(10px) rotate("+(dir*52)+"deg)"},
+      {transform:"translateX("+(dir*10)+"px) rotate("+(dir*8)+"deg)"},
+      {transform:"translateX(0) rotate(0deg)"}],760,{easing:"ease-out"});
+  }else{
+    anim(defEl,[
+      {transform:"translateX(0) rotate(0deg)"},
+      {transform:"translateX("+(dir*(crit?34:22))+"px) rotate("+(dir*(crit?9:6))+"deg)"},
+      {transform:"translateX("+(dir*8)+"px) rotate("+(-dir*2)+"deg)"},
+      {transform:"translateX(0) rotate(0deg)"}],520,{easing:"ease-out"});
+  }
+  await bsleep(slip?560:380);
+  /* 退回原位 */
+  anim(warm,[{transform:"rotate(-72deg)"},{transform:"rotate(0deg)"}],300);
+  await anim(atkEl,[
+    {transform:"translateX("+(dir*charge)+"px) rotate("+(dir*3)+"deg)"},
+    {transform:"translateX(0) rotate(0deg)"}],360,{easing:"ease-in-out"});
+}
+async function koSequence(winnerIdx){
+  var winEl=$("glad-"+(winnerIdx+1)),loseEl=$("glad-"+(2-winnerIdx));
+  var dir=winnerIdx===0?1:-1;
+  cheer(2600);
+  /* 輸家倒地（最終姿勢要留著，不能被 anim 的 cancel 彈回去） */
+  loseEl.style.transformOrigin="50% 96%";
+  var loseInner=loseEl.querySelector(".glad-inner");
+  if(loseInner)loseInner.style.animation="none";
+  var loseFinal="translateX("+(dir*22)+"px) rotate("+(dir*76)+"deg)";
+  if(loseEl.animate&&!REDUCED){
+    loseEl.animate([{transform:"rotate(0deg)"},{transform:loseFinal}],
+      {duration:720/battleSpeed,easing:"cubic-bezier(.5,0,.8,.6)",fill:"forwards"});
+  }
+  loseEl.style.transform=loseFinal;
+  loseEl.style.filter="grayscale(.85) brightness(.6)";
+  var feet=stagePoint(loseEl,0.5,0.97);
+  setTimeout(function(){spawnDust(feet.x,feet.y,true)},420/battleSpeed);
+  /* 贏家高舉武器跳躍 */
+  var warm=$("warm-"+(winnerIdx+1));
+  if(warm){
+    if(warm.animate&&!REDUCED)
+      warm.animate([{transform:"rotate(0deg)"},{transform:"rotate(42deg)"}],
+        {duration:380/battleSpeed,easing:"ease-out",fill:"forwards"});
+    warm.style.animation="none";warm.style.transform="rotate(42deg)";
+  }
+  await bsleep(620);
+  for(var i=0;i<3;i++){
+    await anim(winEl,[
+      {transform:"translateY(0)"},{transform:"translateY(-20px) rotate("+(-dir*3)+"deg)"},
+      {transform:"translateY(0)"}],330,{easing:"ease-in-out"});
+  }
+  /* 五彩紙屑 */
+  if(!REDUCED){
+    var stage=$("stage"),cols=["#ffd23f","#ff4d5e","#38b6ff","#3ddc84","#ffffff"];
+    for(var j=0;j<44;j++){
+      var c=document.createElement("span");c.className="confetti";
+      c.style.background=cols[j%cols.length];
+      c.style.left=(Math.random()*96)+"%";
+      stage.appendChild(c);
+      c.animate([
+        {transform:"translateY(0) rotate(0deg)",opacity:1},
+        {transform:"translateY("+(stage.clientHeight*0.92)+"px) translateX("+
+          ((Math.random()-0.5)*90)+"px) rotate("+(360+Math.random()*540)+"deg)",opacity:.9}
+      ],{duration:(1500+Math.random()*1100)/battleSpeed,
+         delay:Math.random()*450/battleSpeed,easing:"cubic-bezier(.2,.6,.4,1)"})
+       .finished.catch(function(){}).then((function(el){return function(){el.remove()}})(c));
+    }
+  }
+  await bsleep(700);
+}
+async function startBattle(){
+  show("scr-battle");
+  battleSpeed=1;$("btn-speed").classList.remove("on");
+  $("btn-speed").parentNode.classList.remove("hidden");
+  var a=game.players[0], b=game.players[1];
+  buildArena(a,b);
+  $("battle-result").innerHTML="";
+  $("battle-btns").classList.add("hidden");
+  renderScore();
+  var log=$("battle-log");
+  var mAB=mult(a.attr,b.attr), mBA=mult(b.attr,a.attr);
+  log.innerHTML='<div class="line">角鬥士入場！<b>'+esc(a.name)+'</b>（'+a.attr+'屬性）對上 <b>'+
+    esc(b.name)+'</b>（'+b.attr+'屬性）'+
+    (mAB>1?'，'+esc(a.name)+' 屬性佔優 ×'+mAB:'')+(mBA>1?'，'+esc(b.name)+' 屬性佔優 ×'+mBA:'')+
+    '。觀眾歡呼中——</div>';
+  var hp=[100+a.def,100+b.def], maxHp=hp.slice();
+  updateHp(1,hp[0],maxHp[0]);updateHp(2,hp[1],maxHp[1]);
+  /* 入場：兩邊滑進競技場 */
+  cheer(1600);
+  var stageW=$("stage").clientWidth;
+  anim($("glad-1"),[{transform:"translateX("+(-stageW*0.42)+"px)"},
+    {transform:"translateX(0)"}],720,{easing:"cubic-bezier(.2,.8,.3,1)"});
+  anim($("glad-2"),[{transform:"translateX("+(stageW*0.42)+"px)"},
+    {transform:"translateX(0)"}],720,{easing:"cubic-bezier(.2,.8,.3,1)"});
+  await bsleep(1150);
+  var turn=Math.random()<0.5?0:1, round=0;
+  while(hp[0]>0&&hp[1]>0&&round<24){
+    round++;
+    var atk=game.players[turn], def=game.players[1-turn];
+    var m=mult(atk.attr,def.attr);
+    var crit=Math.random()<0.15;
+    var dmg=Math.max(4,Math.round(atk.atk*m*(0.85+Math.random()*0.3)*(crit?1.6:1)-def.def*0.28));
+    hp[1-turn]=Math.max(0,hp[1-turn]-dmg);
+    var tpl=crit?pick(CRIT_LINES):(m>1.15&&Math.random()<0.6?pick(COUNTER_LINES):pick(HIT_LINES));
+    var line=tpl.replace("{a}",esc(atk.name)).replace("{d}",esc(def.name))
+                .replace("{n}",dmg).replace("{aa}",atk.attr).replace("{da}",def.attr);
+    log.innerHTML='<div class="line dim">第 '+Math.ceil(round/2)+' 回合</div><div class="line">'+line+'</div>';
+    animateAttack._dmg=dmg;
+    var slip=atk.attr==="滑"&&m>1.15&&hp[1-turn]>0;
+    var atkPromise=animateAttack(turn,atk,crit,slip);
+    /* 命中瞬間（衝刺+揮擊約 600ms）更新血條 */
+    setTimeout((function(side,h,mx){return function(){updateHp(side,h,mx)}})
+      (2-turn,hp[1-turn],maxHp[1-turn]),(REDUCED?60:600)/battleSpeed);
+    await atkPromise;
+    turn=1-turn;
+    await bsleep(240);
+  }
+  var winnerIdx=hp[0]===hp[1]?(a.atk>=b.atk?0:1):(hp[0]>hp[1]?0:1);
+  var winner=game.players[winnerIdx], loser=game.players[1-winnerIdx];
+  updateHp(1,hp[0],maxHp[0]);updateHp(2,hp[1],maxHp[1]);
+  log.innerHTML='<div class="line"><b>K.O.！</b>'+esc(loser.name)+' 倒在競技場的沙地上，'+
+    esc(winner.name)+' 高舉武器，全場起立歡呼！</div>';
+  await koSequence(winnerIdx);
+  $("card-"+(2-winnerIdx)).classList.add("dead");
+  $("btn-speed").parentNode.classList.add("hidden");
+  game.score[winnerIdx]++;
+  renderScore();
+  var who=winner.ai?"AI 對手獲勝":("玩家 "+(winnerIdx+1)+" 獲勝");
+  var vlmLine=winner.vlmReason
+    ? '<div class="explain" style="font-size:16px"><span class="lbl">'+esc(winner.prophecyLabel||"AI 賽前預言")+'</span>'+
+      esc(winner.vlmReason)+'</div>' : "";
+  $("battle-result").innerHTML=
+    '<div class="result"><div class="crown">★ '+who+' ★</div>'+
+    '<div class="winner">'+esc(winner.name)+' 贏了！</div>'+
+    '<div class="explain"><span class="lbl">AI 戰報講解</span>'+esc(explain(winner,loser))+'</div>'+
+    vlmLine+'</div>';
+  $("battle-btns").classList.remove("hidden");
+  $("battle-result").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function updateHp(side,hp,max){
+  var fill=$("hp-"+side),num=$("hpnum-"+side);
+  if(!fill)return;
+  var pct=clamp(hp/max*100,0,100);
+  fill.style.width=pct+"%";
+  fill.classList.toggle("low",pct<=30);
+  num.textContent="HP "+hp+" / "+max;
+}
+function renderScore(){
+  $("scorebar").innerHTML=
+    '<span>玩家 1 <b>'+game.score[0]+'</b> 勝</span>'+
+    '<span>'+(game.mode===1?"AI":"玩家 2")+' <b>'+game.score[1]+'</b> 勝</span>';
+}
+
+$("btn-2p").addEventListener("click",function(){startGame(2)});
+$("btn-1p").addEventListener("click",function(){startGame(1)});
+$("btn-rematch").addEventListener("click",function(){startGame(game.mode)});
+$("btn-home").addEventListener("click",function(){stopCamera();show("scr-home")});
+$("btn-speed").addEventListener("click",function(){
+  battleSpeed=battleSpeed===1?3:1;
+  this.classList.toggle("on",battleSpeed===3);
+  this.textContent=battleSpeed===3?"快轉中 ×3（點我恢復）":"快轉 ×3";
+});
+/* 進階辨識開關與模型大小 */
+function syncVlmUI(){
+  $("vlm-switch").setAttribute("aria-checked",vlm.enabled?"true":"false");
+  var btns=$("vlm-seg").querySelectorAll("button");
+  btns.forEach(function(btn){
+    btn.disabled=!vlm.enabled;
+    btn.classList.toggle("on",btn.getAttribute("data-size")===vlm.size);
+  });
+}
+$("vlm-switch").addEventListener("click",function(){
+  setMode(vlm.enabled?"local":"vlm");
+});
+$("vlm-seg").addEventListener("click",function(e){
+  var btn=e.target.closest?e.target.closest("button"):null;
+  if(!btn||btn.disabled)return;
+  var size=btn.getAttribute("data-size");
+  if(size===vlm.size)return;
+  vlm.size=size;lsSet(LS_SIZE,size);vlm.readyFor=null;vlm.model=null;vlm.processor=null;
+  syncVlmUI();
+  if(vlm.enabled) ensureVLM().catch(function(){});
+});
+$("btn-settings").addEventListener("click",function(){applySettingsUI();show("scr-settings")});
+$("btn-settings-back").addEventListener("click",function(){show("scr-home")});
+$("mode-list").addEventListener("click",function(e){
+  var btn=e.target.closest?e.target.closest(".mode-opt"):null;
+  if(btn)setMode(btn.getAttribute("data-mode"));
+});
+$("btn-key-save").addEventListener("click",function(){
+  var key=$("gemini-key").value.trim();
+  if(!key){setCloudStatus("欄位是空的，先貼上 key 再儲存。","bad");return}
+  settings.key=key;lsSet(LS_KEY,key);applySettingsUI();
+  setCloudStatus("key 已儲存到這台裝置。按「測試連線」確認能用，再把上方辨識模式切到「雲端 Gemini」。","ok");
+});
+$("btn-key-clear").addEventListener("click",function(){
+  settings.key="";lsRemove(LS_KEY);$("gemini-key").value="";
+  if(settings.mode==="cloud"){settings.mode="local";lsSet(LS_MODE,"local");
+    setModeStatus("key 已清除，辨識模式已切回地端小模型。","ok")}
+  applySettingsUI();
+  setCloudStatus("key 已從這台裝置清除。","ok");
+});
+$("btn-key-test").addEventListener("click",testGeminiKey);
+$("btn-key-show").addEventListener("click",function(){
+  var input=$("gemini-key"),showIt=input.type==="password";
+  input.type=showIt?"text":"password";
+  this.textContent=showIt?"隱藏":"顯示";
+});
+applySettingsUI();
+if(settings.mode==="vlm")
+  setVlmStatus("已選進階辨識 SmolVLM-"+vlm.size+"M，拍照判定時才會開始下載（約 "+
+    VLM_MODELS[vlm.size].mb+" MB），建議連 Wi-Fi；失敗自動降級小模型。","load");
+else if(settings.key)
+  setCloudStatus("這台裝置已存有 key。按「測試連線」可確認還能不能用。","ok");
+
+/* 進頁面先在背景預載模型，使用者按開始時比較不用等 */
+if("requestIdleCallback" in window) requestIdleCallback(function(){loadModels()},{timeout:4000});
+else setTimeout(loadModels,1500);
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/android":"^6.0.0","@capacitor/core":"^6.0.0"},"description":"實物對決 Capacitor Android App：拍實物、地端 AI 辨識攻擊力、羅馬競技場對決","devDependencies":{"@capacitor/assets":"^3.0.0","@capacitor/cli":"^6.0.0"},"name":"object-battle-app","private":true,"scripts":{"open":"npx cap open android","sync":"npx cap sync"},"version":"1.0.0"}
